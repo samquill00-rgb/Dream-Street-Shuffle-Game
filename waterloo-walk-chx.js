@@ -147,6 +147,7 @@ window.WW_buildChx = function (kit) {
     plane(SHOP_HW * 2, SHOP_Z0 - SHOP_Z1, basic({ map: rep(grid, 12, 24), color: 0xb8b8b4 }), 0, SHOP_H, (SHOP_Z0 + SHOP_Z1) / 2, 0, Math.PI / 2);
     var len = SHOP_Z0 - SHOP_Z1, zc = (SHOP_Z0 + SHOP_Z1) / 2, wall = basic({ color: 0xbdbbb4 });
     plane(len, SHOP_H, wall, -SHOP_HW, SHOP_H / 2, zc, Math.PI / 2); plane(len, SHOP_H, wall, SHOP_HW, SHOP_H / 2, zc, -Math.PI / 2);
+    [-1, 1].forEach(function (sd) { box(0.03, 0.14, len, basic({ color: 0x2a2c30, roughness: 0.6 }), sd * (SHOP_HW - 0.02), 0.07, zc); box(0.03, 0.34, len, basic({ color: 0x1f5a3a, roughness: 0.5 }), sd * (SHOP_HW - 0.02), SHOP_H - 0.3, zc); box(0.05, 0.04, len, basic({ color: 0x9aa0a6, roughness: 0.3, metalness: 0.6 }), sd * (SHOP_HW - 0.03), SHOP_H - 0.5, zc); }); /* 2026-11-27 overnight: a dark skirting, a green band under the ceiling and a steel trim on the shop's walls */
     /* glass front and back, a doorway in each */
     var glass = basic({ color: 0xbfd0d6, transparent: true, opacity: 0.16, side: THREE.DoubleSide }), frame = basic({ color: 0x1c1e22 });
     [SHOP_Z0, SHOP_Z1].forEach(function (z) {
@@ -213,8 +214,8 @@ window.WW_buildChx = function (kit) {
     plane(a, HALL_H, basic({ map: rep(brick, a / 3, 3.6) }), -HALL_HW, HALL_H / 2, HALL_Z0 - a / 2, Math.PI / 2);
     plane(b, HALL_H, basic({ map: rep(brick, b / 3, 3.6) }), -HALL_HW, HALL_H / 2, EXIT_Z - EXIT_W / 2 - b / 2, Math.PI / 2);
     plane(EXIT_W, HALL_H - 4.6, basic({ map: rep(brick, 1.5, 2) }), -HALL_HW, 4.6 + (HALL_H - 4.6) / 2, EXIT_Z, Math.PI / 2);
-    box(0.5, 4.6, 0.4, basic({ color: 0xcfc9b8 }), -HALL_HW + 0.1, 2.3, EXIT_Z + EXIT_W / 2); box(0.5, 4.6, 0.4, basic({ color: 0xcfc9b8 }), -HALL_HW + 0.1, 2.3, EXIT_Z - EXIT_W / 2);
-    box(0.5, 0.45, EXIT_W + 0.4, basic({ color: 0xcfc9b8 }), -HALL_HW + 0.1, 4.8, EXIT_Z);
+    box(0.5, 4.6, 0.4, basic({ color: 0x8a8272, roughness: 0.85 }), -HALL_HW + 0.1, 2.3, EXIT_Z + EXIT_W / 2); box(0.5, 4.6, 0.4, basic({ color: 0x8a8272, roughness: 0.85 }), -HALL_HW + 0.1, 2.3, EXIT_Z - EXIT_W / 2);
+    box(0.5, 0.45, EXIT_W + 0.4, basic({ color: 0x8a8272, roughness: 0.85 }), -HALL_HW + 0.1, 4.8, EXIT_Z);
     box(0.12, 0.6, 3.2, basic({ color: 0x0a2a5c }), -HALL_HW + 0.4, 5.6, EXIT_Z); /* the blue way-out board, left blank */
     plane(6, 5, basic({ color: 0x0a0a0c }), -HALL_HW - 3, 2.4, EXIT_Z, Math.PI / 2); /* the dark beyond the arch */
     var bayStone = basic({ color: 0x7c7264, roughness: 0.9 }), bayTex = tex(cv(128, 256, function (g, w, h) { g.fillStyle = '#16120e'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(120,104,84,.55)'; g.lineWidth = 3; for (var x = 0; x <= w; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (var y = 0; y <= h; y += 42) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } for (var i = 0; i < 6; i++) { g.fillStyle = 'rgba(255,200,130,' + (rnd() * 0.12) + ')'; g.fillRect(Math.floor(rnd() * 4) * 32 + 2, Math.floor(rnd() * 6) * 42 + 2, 28, 38); } }));

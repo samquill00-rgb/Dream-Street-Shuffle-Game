@@ -197,7 +197,7 @@ window.WW_buildWaterloo = function (kit) {
       }
       for (var d = 0; d < 46; d++) { g.fillStyle = 'rgba(190,28,34,.9)'; g.beginPath(); g.arc(rnd() * w, 280 + rnd() * 220, 10 + rnd() * 16, 0, 7); g.fill(); }
     }));
-    plane(LEN, H, basic({ map: glazed, color: 0xd8d6d0 }), HW, H / 2, zc, -Math.PI / 2);
+    plane(LEN, H, basic({ map: glazed, color: 0xb4b2ac, lit: false, roughness: 0.6 }), HW, H / 2, zc, -Math.PI / 2);
     var sprayed = tex(cv(2048, 512, function (g, w, h) {
       g.fillStyle = '#b9b6ae'; g.fillRect(0, 0, w, h);
       var cols = ['#e2542c', '#f0c22c', '#2c8fd0', '#3aa86a', '#d94f96', '#7a4fc0', '#101012', '#f2f0e8', '#28c0b8'];
@@ -208,7 +208,7 @@ window.WW_buildWaterloo = function (kit) {
     plane(LEN, H, basic({ map: sprayed, color: 0xc4c2bc }), -HW, H / 2, zc, Math.PI / 2);
     /* wall lamps down the right, one strong one near the mouth */
     for (var lz = Z0 - 6; lz > Z1; lz -= 9) { box(0.18, 0.22, 0.34, basic({ color: 0xfff4dc }), HW - 0.12, 3.5, lz); glow(HW - 0.3, 3.5, lz, 3.4, 0xfff0d0, 0.7); }
-    glow(HW - 0.5, 4.3, Z0 - 9, 7, 0xffffff, 0.8);
+    glow(HW - 0.5, 4.3, Z0 - 9, 3.6, 0xfff6e8, 0.5); /* 2026-11-27 overnight: the flood was a white blot on the tiles */
     /* the cafe's pen on the left: a patterned fence, tables behind it */
     var fence = tex(cv(256, 128, function (g, w, h) { g.fillStyle = '#16161a'; g.fillRect(0, 0, w, h); g.fillStyle = '#e2542c'; g.beginPath(); g.moveTo(0, h); g.lineTo(64, 20); g.lineTo(128, h); g.fill(); g.fillStyle = '#eceae2'; g.beginPath(); g.moveTo(128, h); g.lineTo(192, 20); g.lineTo(256, h); g.fill(); g.strokeStyle = '#eceae2'; g.lineWidth = 4; g.strokeRect(2, 2, w - 4, h - 4); }), true);
     plane(15, 1.05, basic({ map: rep(fence, 6, 1), side: THREE.DoubleSide }), -2.1, 0.55, -19.5, Math.PI / 2);
@@ -246,8 +246,8 @@ window.WW_buildWaterloo = function (kit) {
     /* a strip of old posters peeling, a locked roller shutter with a tag sprayed across it, cable trays overhead */
     for (var sh = 0; sh < 3; sh++) { box(0.06, 2.4, 2.6, basic({ color: 0x4a4e52, roughness: 0.5 }), HW - 0.04, 1.25, -28 - sh * 2.8); for (var sl2 = 0; sl2 < 12; sl2++) box(0.02, 0.02, 2.6, basic({ color: 0x2a2c30 }), HW - 0.08, 0.2 + sl2 * 0.2, -28 - sh * 2.8); }
     [[-1.9, 4.9], [1.9, 4.95]].forEach(function (q) { box(0.3, 0.04, LEN, basic({ color: 0x3a3b3c }), q[0], q[1], zc); for (var tz3 = Z0 - 1; tz3 > Z1; tz3 -= 2.2) box(0.02, 0.4, 0.02, basic({ color: 0x3a3b3c }), q[0], q[1] + 0.2, tz3); });
-    /* the tunnel's lamps */ var LAMPS = [], lq; for (lq = Z0 - 6; lq > Z1; lq -= 9) LAMPS.push({ x: HW - 0.6, y: 3.5, z: lq, c: 0xfff0d0, i: 1.9, d: 15 });
-    LAMPS.push({ x: HW - 0.6, y: 4.3, z: Z0 - 9, c: 0xffffff, i: 1.2, d: 14 }, { x: -2.7, y: 2.4, z: -16, c: 0xffc878, i: 1.2, d: 9 }, { x: -2.7, y: 2.4, z: -23, c: 0xffc878, i: 1.2, d: 9 }, { x: -2.6, y: 2.6, z: Z1 - 10, c: 0x9a4cff, i: 1.4, d: 14 });
+    /* the tunnel's lamps */ var LAMPS = [], lq; for (lq = Z0 - 6; lq > Z1; lq -= 9) LAMPS.push({ x: HW - 1.5, y: 3.3, z: lq, c: 0xfff0d0, i: 1.05, d: 15 }); /* 2026-11-27 overnight: eased so the glazed wall keeps its tiles by the lamps */
+    LAMPS.push({ x: HW - 0.6, y: 4.3, z: Z0 - 9, c: 0xfff6e8, i: 0.8, d: 12 }, { x: -2.7, y: 2.4, z: -16, c: 0xffc878, i: 1.2, d: 9 }, { x: -2.7, y: 2.4, z: -23, c: 0xffc878, i: 1.2, d: 9 }, { x: -2.6, y: 2.6, z: Z1 - 10, c: 0x9a4cff, i: 1.4, d: 14 });
     var AMB = [0x4a4a52, 0x2a2826, 0.42, 0.16];
     EXTRA.forEach(function (e) { LAMPS.push(e); }); var myFX = FX; tiredLamp(LAMPS[Math.min(LAMPS.length - 1, 2)]); untone(scene);
     return { lamps: LAMPS, amb: AMB, grade: 'saturate(1.0) sepia(.08) contrast(1.08) brightness(.96)', scene: scene, length: P.len, fov: 62, near: 0.1, far: 200, bloom: [0.4, 0.5, 0.82], nearDist: 10, yawMax: 2.3, portal: { w: 6.4, h: 4.6 },
@@ -657,9 +657,10 @@ window.WW_buildWaterloo = function (kit) {
     box(5.2, 0.3, 150, conc, HW + 0.25 + 2.6, -1.1, -45, world); plane(0.4, 150, basic({ color: 0xc9b23a }), HW + 1.0, -0.94, -45, 0, -Math.PI / 2, world);
     for (var cz = 8; cz > -118; cz -= 12) { box(0.3, 6, 0.3, basic({ color: 0xa8a69c }), HW + 3.4, 2, cz, world); glow(HW + 2.4, 3.9, cz + 5, 3.6, 0xf4f6ff, 0.75, world); box(0.9, 0.1, 0.3, basic({ color: 0xffffff }), HW + 2.4, 4.1, cz + 5, world); }
     var side = trainSide();
-    for (var c = 0; c < 5; c++) box(2.8, 2.75, 20, [basic({ map: side }), basic({ map: side }), basic({ color: 0x9a9c9e }), basic({ color: 0x111111 }), basic({ color: 0xc9ccce }), basic({ color: 0xc9ccce })], HW + 8.6, 0.35, 10 - c * 20.3 - 10, world);
+    function wcar(x, z, tint) { return kit.car(world, x, -1.1, z, 19.9, { side: basic({ map: side, color: tint }), roof: basic({ color: 0x55585c }), end: basic({ color: 0x1a1b1e }), dark: basic({ color: 0x141416 }), cab: basic({ color: 0xe6c21c }), glass: basic({ color: 0x0b0d12 }) }); } /* 2026-11-27 overnight: shaped cars past the window too */
+    for (var c = 0; c < 5; c++) wcar(HW + 8.6, 10 - c * 20.3 - 10, 0xffffff);
     plane(40, 150, basic({ color: 0x15161a }), 6, 4.9, -45, 0, Math.PI / 2, world);
-    box(2.8, 2.75, 100, [basic({ map: rep(side, 5, 1), color: 0x8a94a4 }), basic({ map: rep(side, 5, 1), color: 0x8a94a4 }), basic({ color: 0x7a7c80 }), basic({ color: 0x111111 }), basic({ color: 0x9a9c9e }), basic({ color: 0x9a9c9e })], -HW - 2.2, 0.35, -30, world);
+    for (var c2 = 0; c2 < 5; c2++) wcar(-HW - 2.2, 10 - c2 * 20 - 10, 0x8a94a4);
     box(3.5, 0.3, 150, conc, -HW - 5.6, -1.1, -45, world);
     /* past the platform ends: two long fields of lights that take turns */
     var fields = [];

@@ -82,12 +82,13 @@ window.WW_buildChx = function (kit) {
       }
     }
   }));
-  var board = tex(cv(1024, 256, function (g, w, h) { /* the departures: amber rows, nothing to read */
-    g.fillStyle = '#07080a'; g.fillRect(0, 0, w, h);
+  var board = tex(cv(2048, 512, function (g, w, h) { /* the departures: amber rows, nothing to read. 2026-11-27 overnight: in dot-matrix LEDs over a faint dark grid */
+    g.fillStyle = '#07080a'; g.fillRect(0, 0, w, h); g.fillStyle = '#141519'; for (var gy = 0; gy < h; gy += 4) for (var gx = 0; gx < w; gx += 4) g.fillRect(gx, gy, 3, 3);
+    function dots(x, y, wd, rows, col) { g.fillStyle = col; for (var xx = x; xx < x + wd; xx += 4) for (var k = 0; k < rows; k++) if (rnd() < 0.9) g.fillRect(Math.floor(xx / 4) * 4, Math.floor((y + k * 4) / 4) * 4, 3, 3); }
     for (var c = 0; c < 8; c++) {
-      var x0 = c * 128 + 6; g.fillStyle = '#f3efe2'; g.fillRect(x0, 8, 60 + rnd() * 40, 14);
-      for (var r = 0; r < 11; r++) { g.fillStyle = r === 0 ? '#ffc04a' : 'rgba(255,176,48,' + (0.55 + rnd() * 0.4) + ')'; var x = x0; while (x < x0 + 100) { var bw = 6 + rnd() * 26; if (rnd() < 0.85) g.fillRect(x, 32 + r * 19, Math.min(bw, x0 + 112 - x), 10); x += bw + 5; } }
-      g.fillStyle = '#1b1d22'; g.fillRect(c * 128 + 125, 0, 3, h);
+      var x0 = c * 256 + 12; dots(x0, 16, 120 + rnd() * 80, 5, '#f3efe2');
+      for (var r = 0; r < 11; r++) { var col = r === 0 ? '#ffc04a' : 'rgba(255,176,48,' + (0.6 + rnd() * 0.4) + ')', x = x0; while (x < x0 + 200) { var bw = 12 + rnd() * 52; if (rnd() < 0.85) dots(x, 64 + r * 38, Math.min(bw, x0 + 224 - x), 5, col); x += bw + 10; } }
+      g.fillStyle = '#1b1d22'; g.fillRect(c * 256 + 250, 0, 6, h);
     }
   }));
   function frontTex(warm) { /* a lit shop front seen from the hall: glass, mullions, a blur of stock, a blank fascia */

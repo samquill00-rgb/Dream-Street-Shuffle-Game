@@ -82,6 +82,16 @@ window.WW_buildWaterloo = function (kit) {
     FX.push(function (dt, t) { p.rotation.y = t * 0.07; p.position.y = y + Math.sin(t * 0.31 + x) * 0.14; });
   }
   var GRATE_T = null;
+  function paintShop(g, w, h, warm, fas, mull) { /* 2026-11-27 overnight: a shop's inside seen through its glass, not a wash of coloured squares: lights, shelf runs of stock, gondolas, a counter, a floor that catches the light. Shapes only, no words */
+    var top = fas, fl = top + (h - top) * 0.72, gr = g.createLinearGradient(0, top, 0, fl); gr.addColorStop(0, warm ? '#f4e6c4' : '#eef4f6'); gr.addColorStop(1, warm ? '#cdb488' : '#b8c6cc'); g.fillStyle = gr; g.fillRect(0, top, w, fl - top);
+    g.fillStyle = 'rgba(255,255,255,.9)'; for (var lx = w * 0.04; lx < w; lx += w * 0.16) g.fillRect(lx, top + 3, w * 0.09, Math.max(2, h * 0.012));
+    var rows = 4, sh0 = top + (fl - top) * 0.22, sh1 = fl - (fl - top) * 0.06, step = (sh1 - sh0) / rows;
+    for (var r = 0; r < rows; r++) { var y = sh0 + r * step, x = 0; while (x < w) { var run = w * (0.02 + rnd() * 0.06); g.fillStyle = 'hsl(' + Math.floor(rnd() * 360) + ',' + (35 + rnd() * 30) + '%,' + (40 + rnd() * 25) + '%)'; g.fillRect(x, y + step * 0.18, run - 1, step * 0.62); x += run; } g.fillStyle = warm ? '#e8dcc0' : '#dfe6ea'; g.fillRect(0, y + step * 0.8, w, Math.max(2, step * 0.12)); }
+    var fg = g.createLinearGradient(0, fl, 0, h); fg.addColorStop(0, warm ? '#9a8462' : '#8a989e'); fg.addColorStop(1, warm ? '#5a4a36' : '#4a565c'); g.fillStyle = fg; g.fillRect(0, fl, w, h - fl);
+    for (var k = 0; k < 2; k++) { var gx = w * (0.15 + k * 0.42 + rnd() * 0.1), gw = w * 0.2, gt = fl - (h - top) * 0.24; g.fillStyle = warm ? '#3a3026' : '#2c3236'; g.fillRect(gx, gt, gw, fl - gt + (h - fl) * 0.4); for (var b = 0; b < 3; b++) { var bx = gx + 2; while (bx < gx + gw - 3) { var bw = gw * (0.06 + rnd() * 0.1); g.fillStyle = 'hsl(' + Math.floor(rnd() * 360) + ',40%,' + (38 + rnd() * 20) + '%)'; g.fillRect(bx, gt + 3 + b * (fl - gt) / 3.3, bw - 1, (fl - gt) / 5); bx += bw; } } }
+    if (rnd() < 0.7) { var cx = w * (rnd() < 0.5 ? 0.02 : 0.74); g.fillStyle = warm ? '#2a2018' : '#20262a'; g.fillRect(cx, fl - (h - top) * 0.14, w * 0.22, (h - top) * 0.2); g.fillStyle = warm ? '#d8c49a' : '#c8d2d6'; g.fillRect(cx, fl - (h - top) * 0.15, w * 0.22, 2); g.fillStyle = '#111'; g.fillRect(cx + w * 0.04, fl - (h - top) * 0.22, w * 0.03, (h - top) * 0.07); }
+    g.fillStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.moveTo(w * 0.1, h); g.lineTo(w * 0.35, top); g.lineTo(w * 0.45, top); g.lineTo(w * 0.2, h); g.fill();
+    g.fillStyle = '#15171b'; for (var mx = 0; mx <= w; mx += mull) g.fillRect(mx - 3, top, 6, h - top); g.fillStyle = warm ? '#2a1f18' : '#1b2430'; g.fillRect(0, 0, w, fas); g.fillStyle = 'rgba(255,255,255,.72)'; g.fillRect(w / 2 - w * 0.14, fas * 0.38, w * 0.28, fas * 0.24); }
   /* steam off a grating in the pavement */
   function steam(x, z, k) {
     /* 2026-11-27 overnight: an iron grating, a frame and bars with the dark between, not a black slab */
@@ -426,7 +436,7 @@ window.WW_buildWaterloo = function (kit) {
     /* behind you: the stone wall, shops at floor level, a balcony of more above */
     var stoneT = tex(cv(128, 128, function (g, w, h) { g.fillStyle = '#b5ad9a'; g.fillRect(0, 0, w, h); g.fillStyle = '#c6bfac'; for (var r = 0; r < 4; r++) for (var c = 0; c < 2; c++) g.fillRect(((c * 64 + (r % 2) * 32) % w) + 1, r * 32 + 1, 62, 30); }), true);
     plane(HW * 2, H + 2, basic({ map: rep(stoneT, 40, 6) }), 0, (H + 2) / 2, Z0, Math.PI);
-    function shopFront(warm) { return tex(cv(256, 128, function (g, w, h) { var gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, warm ? '#f2e2bc' : '#e6eef2'); gr.addColorStop(1, warm ? '#b99a62' : '#9fb0b8'); g.fillStyle = gr; g.fillRect(0, 0, w, h); for (var i = 0; i < 40; i++) { g.fillStyle = 'hsla(' + Math.floor(rnd() * 360) + ',45%,' + (35 + rnd() * 30) + '%,.5)'; g.fillRect(rnd() * w, 50 + rnd() * 70, 10 + rnd() * 26, 8 + rnd() * 20); } g.fillStyle = '#15171b'; g.fillRect(0, 0, w, 24); g.fillRect(0, 0, 4, h); g.fillRect(w - 4, 0, 4, h); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(w / 2 - 40, 9, 80, 7); })); }
+    function shopFront(warm) { return tex(cv(512, 256, function (g, w, h) { paintShop(g, w, h, warm, 48, 256); g.fillStyle = '#15171b'; g.fillRect(0, 0, 6, h); g.fillRect(w - 6, 0, 6, h); })); }
     for (var sx = -HW + 5; sx < HW - 5; sx += 9.2) { if (Math.abs(sx + 4.6 + 30) < 6) continue; plane(8.6, 4.2, basic({ map: shopFront(rnd() < 0.5) }), sx + 4.6, 2.1, Z0 - 0.05, Math.PI); plane(8.6, 3.4, basic({ map: shopFront(rnd() < 0.5) }), sx + 4.6, 7.4, Z0 - 0.06, Math.PI); }
     box(HW * 2, 0.4, 3.2, basic({ color: 0x8f897a }), 0, 5.3, Z0 - 1.6); plane(HW * 2, 1.1, basic({ color: 0xbfd0d6, transparent: true, opacity: 0.2, side: THREE.DoubleSide }), 0, 6.05, Z0 - 3.2, 0); box(HW * 2, 0.06, 0.06, basic({ color: 0x9aa0a6 }), 0, 6.62, Z0 - 3.2);
     plane(9, 5, basic({ color: 0x08080a }), -30, 2.5, Z0 - 0.04, Math.PI); /* the way in from the arch */

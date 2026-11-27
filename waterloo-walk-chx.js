@@ -91,13 +91,18 @@ window.WW_buildChx = function (kit) {
       g.fillStyle = '#1b1d22'; g.fillRect(c * 256 + 250, 0, 6, h);
     }
   }));
+  function paintShop(g, w, h, warm, fas, mull) { /* 2026-11-27 overnight: a shop's inside seen through its glass, not a wash of coloured squares: lights, shelf runs of stock, gondolas, a counter, a floor that catches the light. Shapes only, no words */
+    var top = fas, fl = top + (h - top) * 0.72, gr = g.createLinearGradient(0, top, 0, fl); gr.addColorStop(0, warm ? '#f4e6c4' : '#eef4f6'); gr.addColorStop(1, warm ? '#cdb488' : '#b8c6cc'); g.fillStyle = gr; g.fillRect(0, top, w, fl - top);
+    g.fillStyle = 'rgba(255,255,255,.9)'; for (var lx = w * 0.04; lx < w; lx += w * 0.16) g.fillRect(lx, top + 3, w * 0.09, Math.max(2, h * 0.012));
+    var rows = 4, sh0 = top + (fl - top) * 0.22, sh1 = fl - (fl - top) * 0.06, step = (sh1 - sh0) / rows;
+    for (var r = 0; r < rows; r++) { var y = sh0 + r * step, x = 0; while (x < w) { var run = w * (0.02 + rnd() * 0.06); g.fillStyle = 'hsl(' + Math.floor(rnd() * 360) + ',' + (35 + rnd() * 30) + '%,' + (40 + rnd() * 25) + '%)'; g.fillRect(x, y + step * 0.18, run - 1, step * 0.62); x += run; } g.fillStyle = warm ? '#e8dcc0' : '#dfe6ea'; g.fillRect(0, y + step * 0.8, w, Math.max(2, step * 0.12)); }
+    var fg = g.createLinearGradient(0, fl, 0, h); fg.addColorStop(0, warm ? '#9a8462' : '#8a989e'); fg.addColorStop(1, warm ? '#5a4a36' : '#4a565c'); g.fillStyle = fg; g.fillRect(0, fl, w, h - fl);
+    for (var k = 0; k < 2; k++) { var gx = w * (0.15 + k * 0.42 + rnd() * 0.1), gw = w * 0.2, gt = fl - (h - top) * 0.24; g.fillStyle = warm ? '#3a3026' : '#2c3236'; g.fillRect(gx, gt, gw, fl - gt + (h - fl) * 0.4); for (var b = 0; b < 3; b++) { var bx = gx + 2; while (bx < gx + gw - 3) { var bw = gw * (0.06 + rnd() * 0.1); g.fillStyle = 'hsl(' + Math.floor(rnd() * 360) + ',40%,' + (38 + rnd() * 20) + '%)'; g.fillRect(bx, gt + 3 + b * (fl - gt) / 3.3, bw - 1, (fl - gt) / 5); bx += bw; } } }
+    if (rnd() < 0.7) { var cx = w * (rnd() < 0.5 ? 0.02 : 0.74); g.fillStyle = warm ? '#2a2018' : '#20262a'; g.fillRect(cx, fl - (h - top) * 0.14, w * 0.22, (h - top) * 0.2); g.fillStyle = warm ? '#d8c49a' : '#c8d2d6'; g.fillRect(cx, fl - (h - top) * 0.15, w * 0.22, 2); g.fillStyle = '#111'; g.fillRect(cx + w * 0.04, fl - (h - top) * 0.22, w * 0.03, (h - top) * 0.07); }
+    g.fillStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.moveTo(w * 0.1, h); g.lineTo(w * 0.35, top); g.lineTo(w * 0.45, top); g.lineTo(w * 0.2, h); g.fill();
+    g.fillStyle = '#15171b'; for (var mx = 0; mx <= w; mx += mull) g.fillRect(mx - 3, top, 6, h - top); g.fillStyle = warm ? '#2a1f18' : '#1b2430'; g.fillRect(0, 0, w, fas); g.fillStyle = 'rgba(255,255,255,.72)'; g.fillRect(w / 2 - w * 0.14, fas * 0.38, w * 0.28, fas * 0.24); }
   function frontTex(warm) { /* a lit shop front seen from the hall: glass, mullions, a blur of stock, a blank fascia */
-    return tex(cv(512, 256, function (g, w, h) {
-      var gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, warm ? '#f2e2bc' : '#e6eef2'); gr.addColorStop(1, warm ? '#b99a62' : '#9fb0b8'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-      for (var i = 0; i < 90; i++) { g.fillStyle = 'hsla(' + Math.floor(rnd() * 360) + ',45%,' + (35 + rnd() * 30) + '%,.5)'; g.fillRect(rnd() * w, 90 + rnd() * 150, 14 + rnd() * 40, 10 + rnd() * 30); }
-      g.fillStyle = '#16181c'; for (var x = 0; x <= w; x += 128) g.fillRect(x - 3, 0, 6, h); g.fillRect(0, 0, w, 6);
-      g.fillStyle = warm ? '#2a1f18' : '#1b2430'; g.fillRect(0, 0, w, 52); g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(w / 2 - 70, 20, 140, 12);
-    }));
+    return tex(cv(512, 256, function (g, w, h) { paintShop(g, w, h, warm, 52, 128); }));
   }
   var truss = tex(cv(256, 128, function (g, w, h) {
     g.clearRect(0, 0, w, h); g.strokeStyle = '#d9dbd8'; g.lineWidth = 9;

@@ -569,7 +569,10 @@ window.WW_buildWaterloo = function (kit) {
     var legG = new THREE.BoxGeometry(0.1, 0.4, 0.3), armG = new THREE.BoxGeometry(0.045, 0.045, 0.3), loopG = new THREE.TorusGeometry(0.055, 0.014, 6, 12, Math.PI);
     var cloth = tex(cv(128, 128, function (g, w, h) { g.fillStyle = '#2444b0'; g.fillRect(0, 0, w, h); for (var i = 0; i < 900; i++) { g.fillStyle = ['rgba(240,170,30,.6)', 'rgba(16,26,90,.7)', 'rgba(90,130,230,.6)', 'rgba(200,50,60,.5)'][i % 4]; g.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 4, 1 + rnd() * 2); } for (var y = 0; y < h; y += 2) { g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(0, y, w, 1); } }), true);
     cloth.repeat.set(3, 3);
-    var shellM = basic({ color: 0x7e8286, roughness: 0.6 }), panelM = basic({ color: 0x8a8e92, roughness: 0.66 }), capM = basic({ color: 0x92969a, roughness: 0.55 });
+    /* 2026-11-27 overnight: moulded plastic is stippled and scuffed, not a flat colour. One grain, tiled every 16cm on the shells (their UVs are in metres) */
+    var stip = tex(cv(128, 128, function (g, w, h) { g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, w, h); for (var i = 0; i < 2600; i++) { var v = rnd() < 0.5 ? 255 : 170; g.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',' + (0.08 + rnd() * 0.12) + ')'; g.fillRect(rnd() * w, rnd() * h, 1 + rnd(), 1 + rnd()); } for (var j = 0; j < 7; j++) { g.strokeStyle = 'rgba(70,70,70,' + (0.05 + rnd() * 0.08) + ')'; g.lineWidth = 0.6; g.beginPath(); var x = rnd() * w, y = rnd() * h; g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 50, y + (rnd() - 0.5) * 14); g.stroke(); } }), true);
+    var stipS = stip.clone(); stipS.needsUpdate = true; stipS.repeat.set(6, 6);
+    var shellM = basic({ lit: false, map: stipS, color: 0x7e8286, roughness: 0.6 }), panelM = basic({ lit: false, map: stipS, color: 0x8a8e92, roughness: 0.66 }), capM = basic({ lit: false, map: stipS, color: 0x92969a, roughness: 0.55 });
     var clothM = new THREE.MeshStandardMaterial({ map: cloth, roughness: 0.95, emissiveMap: cloth, emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.22 }), padM = new THREE.MeshStandardMaterial({ color: 0xb0242c, roughness: 0.95, emissive: new THREE.Color(0xb0242c), emissiveIntensity: 0.18 }), darkM = basic({ color: 0x22252b, roughness: 0.7 }), loopM = new THREE.MeshStandardMaterial({ color: 0x2850d0, roughness: 0.45, emissive: new THREE.Color(0x2850d0), emissiveIntensity: 0.25 }); /* the cloth, the head pads and the handles keep a little of their own colour in the dim */
     var rows = [], k, zb;
     for (k = -2; k <= 9; k++) rows.push(0.3 - PITCH * k);
@@ -595,7 +598,7 @@ window.WW_buildWaterloo = function (kit) {
       g.globalCompositeOperation = 'destination-out'; rr(50, 34, w - 100, h - 70, 36); g.fill(); g.globalCompositeOperation = 'source-over';
     }), true);
     var shineG = tex(cv(256, 128, function (g, w, h) { g.clearRect(0, 0, w, h); for (var i = 0; i < 9; i++) { var x = rnd() * w, gr = g.createLinearGradient(x, 0, x + 60, h); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,' + (0.1 + rnd() * 0.2) + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x - 20, 0, 90, h); } }), true);
-    var LEN = 40, ZC = -10, panelWall = basic({ color: 0x8c8f92, roughness: 0.65 });
+    var LEN = 40, ZC = -10, stipW = stip.clone(); stipW.needsUpdate = true; stipW.repeat.set(LEN / 0.3, 2.5); var panelWall = basic({ lit: false, map: stipW, color: 0x8c8f92, roughness: 0.65 });
     [-1, 1].forEach(function (sd) {
       var ry = sd > 0 ? -Math.PI / 2 : Math.PI / 2, x = sd * HW;
       plane(LEN, 0.8, panelWall, x, 0.4, ZC, ry); box(0.07, 0.035, LEN, basic({ color: 0x8f9396 }), x - sd * 0.035, 0.81, ZC); box(0.03, 0.12, LEN, basic({ color: 0x2a2d33 }), x - sd * 0.015, 0.06, ZC);

@@ -353,7 +353,12 @@ window.WW_buildWaterloo = function (kit) {
     plane(64, 32, basic({ map: front, fog: false, color: 0x8f8a80 }), ARCH_X, 16, FACE_Z, 0);
     box(0.08, 7, 0.08, basic({ color: 0x8a8a86 }), ARCH_X - 4, 35, FACE_Z - 0.5); plane(2.6, 1.5, basic({ color: 0x9a1c24, side: THREE.DoubleSide }), ARCH_X - 2.6, 37.4, FACE_Z - 0.5, 0);
     glow(ARCH_X, 7, FACE_Z + 1.5, 18, 0xffe2a0, 0.2);
-    for (var st = 0; st < 6; st++) box(15, 0.17, 0.5, basic({ color: 0xbfb8a6 }), ARCH_X, 0.085 + st * 0.17, FACE_Z + 5.2 - st * 0.5);
+    /* 2026-11-27 overnight: the steps are solid stone to the ground, laid in lengths with joints, worn pale down the middle where the feet go and grimed at the ends; each tread's nose stands a little proud with its shadow under it */
+    var treadT = tex(cv(512, 64, function (g, w, h) { g.fillStyle = '#b4ad9a'; g.fillRect(0, 0, w, h); var wr = g.createLinearGradient(0, 0, w, 0); wr.addColorStop(0, 'rgba(40,34,26,0.35)'); wr.addColorStop(0.18, 'rgba(40,34,26,0)'); wr.addColorStop(0.35, 'rgba(255,250,236,0.12)'); wr.addColorStop(0.65, 'rgba(255,250,236,0.12)'); wr.addColorStop(0.82, 'rgba(40,34,26,0)'); wr.addColorStop(1, 'rgba(40,34,26,0.35)'); g.fillStyle = wr; g.fillRect(0, 0, w, h);
+      for (var k = 0; k < 700; k++) { g.fillStyle = rnd() < 0.5 ? 'rgba(60,52,40,' + (0.05 + rnd() * 0.12) + ')' : 'rgba(240,234,220,' + (0.05 + rnd() * 0.1) + ')'; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1 + rnd() * 2); }
+      g.fillStyle = 'rgba(50,44,34,0.55)'; for (var jx = 40 + rnd() * 30; jx < w; jx += 70 + rnd() * 40) g.fillRect(jx, 0, 1.5, h); }));
+    var treadM = basic({ map: treadT, lit: false, roughness: 0.85 }), noseM = basic({ color: 0xc8c1ae, lit: false, roughness: 0.8 }), shadM = basic({ color: 0x2a261e, flat: true });
+    for (var st = 0; st < 6; st++) { var th = 0.17 * (st + 1), tz = FACE_Z + 5.2 - st * 0.5; box(15, th, 0.5, treadM, ARCH_X, th / 2, tz); box(15.02, 0.05, 0.06, noseM, ARCH_X, th - 0.025, tz + 0.27); box(15, 0.018, 0.01, shadM, ARCH_X, th - 0.06, tz + 0.255); }
     box(15, 1.02, 2.4, basic({ color: 0xb5ae9c }), ARCH_X, 0.51, FACE_Z + 1.2);
     /* street lamps, twin heads, sodium; the lights at the crossing */
     [[-3.4, 4], [-3.4, -14], [-3.4, -32], [10.5, -4], [10.5, -24], [-3.4, -50], [-22, -44], [-22, -20], [10.5, -46]].forEach(function (p) {

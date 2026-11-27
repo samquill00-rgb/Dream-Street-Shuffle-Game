@@ -294,8 +294,8 @@ window.WW_buildWaterloo = function (kit) {
     for (var st = 0; st < 6; st++) box(15, 0.17, 0.5, basic({ color: 0xbfb8a6 }), ARCH_X, 0.085 + st * 0.17, FACE_Z + 5.2 - st * 0.5);
     box(15, 1.02, 2.4, basic({ color: 0xb5ae9c }), ARCH_X, 0.51, FACE_Z + 1.2);
     /* street lamps, twin heads, sodium; the lights at the crossing */
-    [[-3.4, 4], [-3.4, -14], [-3.4, -32], [10.5, -4], [10.5, -24], [-3.4, -50], [-22, -44], [-22, -20]].forEach(function (p) {
-      box(0.16, 9.5, 0.16, basic({ color: 0x1a1a1c }), p[0], 4.75, p[1]); box(1.6, 0.1, 0.1, basic({ color: 0x1a1a1c }), p[0], 9.5, p[1]);
+    [[-3.4, 4], [-3.4, -14], [-3.4, -32], [10.5, -4], [10.5, -24], [-3.4, -50], [-22, -44], [-22, -20], [10.5, -46]].forEach(function (p) {
+      cyl(0.07, 0.11, 9.5, basic({ color: 0x1a1a1c, roughness: 0.5, metalness: 0.4 }), p[0], 4.75, p[1], null, 12); cyl(0.17, 0.19, 0.9, basic({ color: 0x1a1a1c, roughness: 0.5, metalness: 0.4 }), p[0], 0.45, p[1], null, 12); box(1.6, 0.1, 0.1, basic({ color: 0x1a1a1c }), p[0], 9.5, p[1]); [-0.8, 0.8].forEach(function (hx) { var hd = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.32, 0.22, 14), basic({ color: 0x15151a, roughness: 0.5, metalness: 0.4 })); hd.position.set(p[0] + hx, 9.42, p[1]); scene.add(hd); }); /* 2026-11-27 overnight: turned posts with a base, and lantern heads */
       glow(p[0] - 0.8, 9.4, p[1], 7, 0xffae3a, 0.95); glow(p[0] + 0.8, 9.4, p[1], 7, 0xffae3a, 0.95);
     });
     [[-4.6, -40, 0xff2a1a], [-13.4, -40, 0xff2a1a], [-4.6, -6, 0x2aff7a]].forEach(function (p) { box(0.1, 3.2, 0.1, basic({ color: 0x151517 }), p[0], 1.6, p[1]); box(0.26, 0.8, 0.22, basic({ color: 0x0c0c0e }), p[0], 3.3, p[1]); glow(p[0], 3.4, p[1] + 0.15, 1.4, p[2], 1); });
@@ -354,7 +354,7 @@ window.WW_buildWaterloo = function (kit) {
     /* the ground floor of the glass block: lit lobbies behind glass, a revolving door, planters */
     [-30, -18, -6, 6].forEach(function (z, i) { plane(9, 3.6, new THREE.MeshBasicMaterial({ color: [0x4a5a6a, 0x6a5a3a, 0x3a5a5a, 0x5a4a5a][i] }), 11.97, 2.0, z, -Math.PI / 2); box(0.08, 3.8, 0.12, basic({ color: 0x101214 }), 11.9, 1.9, z - 4.6); glow(11.2, 2.4, z, 5, [0x9ac0ff, 0xffd090, 0x90ffe0, 0xe0a0ff][i], 0.16); });
     [[10.9, -12], [10.9, -24], [10.9, 0]].forEach(function (q) { box(1.2, 0.6, 0.6, basic({ color: 0x2a2c30 }), q[0], 0.3, q[1]); for (var b = 0; b < 5; b++) { var lf = new THREE.Mesh(new THREE.SphereGeometry(0.28, 6, 5), basic({ color: 0x1c2a18 })); lf.position.set(q[0] - 0.4 + b * 0.2, 0.75 + rnd() * 0.2, q[1] + (rnd() - 0.5) * 0.3); scene.add(lf); } });
-    /* the arch's lamps */ var LAMPS = []; [[-3.4, 4], [-3.4, -14], [-3.4, -32], [10.5, -4], [10.5, -24], [-3.4, -50], [-22, -44], [-22, -20]].forEach(function (p) { LAMPS.push({ x: p[0], y: 9.2, z: p[1], c: 0xffae3a, i: 2.4, d: 30 }); });
+    /* the arch's lamps */ var LAMPS = []; [[-3.4, 4], [-3.4, -14], [-3.4, -32], [10.5, -4], [10.5, -24], [-3.4, -50], [-22, -44], [-22, -20], [10.5, -46]].forEach(function (p) { LAMPS.push({ x: p[0], y: 9.2, z: p[1], c: 0xffae3a, i: 2.4, d: 30 }); });
     LAMPS.push({ x: ARCH_X, y: 6, z: FACE_Z + 3, c: 0xffe2a0, i: 1.7, d: 34 }, { x: ARCH_X - 5.8, y: 4.9, z: FACE_Z + 1.8, c: 0xffe2a8, i: 1.3, d: 11 }, { x: ARCH_X + 5.8, y: 4.9, z: FACE_Z + 1.8, c: 0xffe2a8, i: 1.3, d: 11 }, { x: 6.5, y: 1.7, z: -27.4, c: 0xcfe0f4, i: 0.9, d: 6 }, { x: ARCH_X, y: 14, z: FACE_Z + 9, c: 0xffe6c0, i: 1.6, d: 40 });
     var AMB = [0x2c2e3c, 0x1c160e, 0.4, 0.13];
     EXTRA.forEach(function (e) { LAMPS.push(e); }); var myFX = FX; tiredLamp(LAMPS[Math.min(LAMPS.length - 1, 2)]); untone(scene);
@@ -391,6 +391,12 @@ window.WW_buildWaterloo = function (kit) {
     box(HW * 2, 0.4, 3.2, basic({ color: 0x8f897a }), 0, 5.3, Z0 - 1.6); plane(HW * 2, 1.1, basic({ color: 0xbfd0d6, transparent: true, opacity: 0.2, side: THREE.DoubleSide }), 0, 6.05, Z0 - 3.2, 0); box(HW * 2, 0.06, 0.06, basic({ color: 0x9aa0a6 }), 0, 6.62, Z0 - 3.2);
     plane(9, 5, basic({ color: 0x08080a }), -30, 2.5, Z0 - 0.04, Math.PI); /* the way in from the arch */
     [-HW, HW].forEach(function (wx) { plane(depth + 80, H + 2, basic({ map: rep(stoneT, 36, 6), color: 0xd0d0d0 }), wx, (H + 2) / 2, zc - 40, wx < 0 ? Math.PI / 2 : -Math.PI / 2); });
+    /* 2026-11-27 overnight: the side walls are pilasters with tall glazed bays between, night blue through iron glazing bars, not a plain plane */
+    (function () { var dum = new THREE.Object3D(), bayG = tex(cv(128, 256, function (g, w, h) { var gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0c1424'); gr.addColorStop(1, '#1a2230'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#3a3e44'; for (var x = 0; x <= w; x += 32) g.fillRect(x - 2, 0, 4, h); for (var y = 0; y <= h; y += 40) g.fillRect(0, y - 2, w, 4); g.fillRect(0, 0, 8, h); g.fillRect(w - 8, 0, 8, h); g.fillRect(0, h - 8, w, 8); g.fillStyle = 'rgba(255,220,160,.5)'; for (var k = 0; k < 6; k++) g.fillRect(8 + Math.floor(rnd() * 3) * 40, 60 + Math.floor(rnd() * 4) * 40, 28, 4); }));
+      var zs = []; for (var bz = Z0 - 5; bz > Z1 - 60; bz -= 8) zs.push(bz);
+      var pil = new THREE.InstancedMesh(new THREE.BoxGeometry(1.2, H + 2, 1.0), basic({ color: 0x8a8272, roughness: 0.85 }), zs.length * 2), pane = new THREE.InstancedMesh(new THREE.PlaneGeometry(5.6, 9.5), basic({ map: bayG, color: 0xd0d0d0 }), zs.length * 2), sill = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.35, 6.4), basic({ color: 0x7a7264, roughness: 0.85 }), zs.length * 4), k2 = 0, k3 = 0;
+      [-HW, HW].forEach(function (wx) { var sg = wx < 0 ? 1 : -1; zs.forEach(function (bz) { dum.rotation.set(0, 0, 0); dum.position.set(wx + sg * 0.5, (H + 2) / 2, bz - 4); dum.updateMatrix(); pil.setMatrixAt(k2, dum.matrix); dum.position.set(wx + sg * 0.04, 8.6, bz); dum.rotation.y = sg * Math.PI / 2; dum.updateMatrix(); pane.setMatrixAt(k2, dum.matrix); k2++; dum.rotation.set(0, 0, 0); [3.7, 13.5].forEach(function (yy) { dum.position.set(wx + sg * 0.25, yy, bz); dum.updateMatrix(); sill.setMatrixAt(k3++, dum.matrix); }); }); });
+      [pil, pane, sill].forEach(function (m) { m.userData.keepBox = true; scene.add(m); }); })();
     /* the gate line and the boards over it; platforms and trains beyond */
     kit.gateLine(scene, -HW + 4, HW - 4, Z1, 1.5); /* 2026-11-27 overnight: shaped gates with paddles */
     [-36, 0, 36].forEach(function (bx) { plane(32, 3.4, basic({ map: boardTex(8) }), bx, 6.1, Z1 + 1.3, 0); box(32.4, 3.7, 0.3, basic({ color: 0x15171b }), bx, 6.1, Z1 + 1.1); });
@@ -399,7 +405,7 @@ window.WW_buildWaterloo = function (kit) {
       var px = -HW + 8 + p * 10;
       box(1.6, 0.8, 0.1, basic(Math.abs(px - GATE_X) < 5 ? { map: plate3 } : { color: 0x0a2a5c }), Math.abs(px - GATE_X) < 5 ? GATE_X : px, 3.7, Z1 + 0.4);
       box(0.4, H + 1, 0.4, basic({ color: 0xc9ccc8 }), px + 5, (H + 1) / 2, Z1 - 1.2);
-      box(4.4, 1.0, 70, basic({ color: 0x7c7a74 }), px, 0.5, Z1 - 40);
+      box(4.4, 1.0, 70, basic({ color: 0x5c5a55 }), px, 0.5, Z1 - 40); box(4.5, 0.04, 70, basic({ color: 0x55534e, roughness: 0.75 }), px, 1.02, Z1 - 40); [-1, 1].forEach(function (sd) { box(0.14, 0.01, 70, basic({ color: 0xc9b23a }), px + sd * 1.75, 1.045, Z1 - 40); box(0.18, 0.08, 70, basic({ color: 0xc8c4b8, roughness: 0.6 }), px + sd * 2.16, 1.0, Z1 - 40); }); /* 2026-11-27 overnight: decks with yellow lines and a coping */
       if (p % 2 === 0) { var tx = px + 5; var ts = trainSide(), tsm = basic({ map: ts, roughness: 0.42, metalness: 0.12 }); for (var tc = 0; tc < 3; tc++) kit.car(scene, tx, 0.93, Z1 - 10.6 - 9.85 - tc * 19.9, 19.7, { side: tsm, roof: basic({ color: 0x55585c, roughness: 0.7 }), end: basic({ color: 0x1a1b1e }), dark: basic({ color: 0x141416 }), cab: basic({ color: 0xe6c21c, roughness: 0.5 }), glass: basic({ color: 0x0b0d12, roughness: 0.15, metalness: 0.3 }) }, tc === 0 ? { cab: 1 } : null); glow(tx - 0.85, 1.93, Z1 - 9.95, 1.6, 0xffffff, 0.9); glow(tx + 0.85, 1.93, Z1 - 9.95, 1.6, 0xffffff, 0.9); /* 2026-11-27 overnight: shaped cars */ }
     }
     /* way-finding posts, benches, the hanging clock, a bronze on a plinth */

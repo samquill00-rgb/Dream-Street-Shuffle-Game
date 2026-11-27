@@ -700,7 +700,7 @@ window.WW_buildWaterloo = function (kit) {
       box(3.2, 0.1, 700, basic({ color: 0x15130f }), -HW - 3.2, -1.62, -350, G); box(3.2, 0.1, 700, basic({ color: 0x15130f }), HW + 1.5, -1.62, -350, G);
     });
     var passer = new THREE.Group(), pSide = trainSide(); world.parent.add(passer);
-    for (var pc = 0; pc < 8; pc++) box(2.8, 2.75, 20, [basic({ map: pSide, color: 0xffffff }), basic({ map: pSide, color: 0xffffff }), basic({ color: 0x9a9c9e }), basic({ color: 0x111111 }), basic({ color: 0xc9ccce }), basic({ color: 0xc9ccce })], -HW - 3.2, 0.35, -pc * 20.3, passer);
+    var pMats = { side: basic({ map: pSide, color: 0xffffff }), roof: basic({ color: 0x55585c }), end: basic({ color: 0x1a1b1e }), dark: basic({ color: 0x141416 }), cab: basic({ color: 0xe6c21c }), glass: basic({ color: 0x0b0d12 }) }; for (var pc = 0; pc < 8; pc++) kit.car(passer, -HW - 3.2, -1.1, -pc * 20.3, 19.9, pMats, pc === 0 ? { cab: 1 } : pc === 7 ? { cab: -1 } : null); /* 2026-11-27 overnight: the passing train is shaped cars with a cab at each end, not boxes */
     passer.visible = false;
     var gone = 0, v = 0, FIELD = 700, START = 110, tired = null;
     FLAT_ALL = false;

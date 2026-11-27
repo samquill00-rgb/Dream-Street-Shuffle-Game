@@ -6941,8 +6941,8 @@ def waterloo_walk_wired(r):
     r.expect(fr.evaluate("() => window.__walk.state().s") > 2, "holding Walk did not move you down the alley")
     fr.evaluate("() => { window.__walk.auto(false); window.__walk.choices.cans = true; window.__walk.enter(8); }")
     r.wait_for("() => /^Alba (Complete|Incomplete)$/.test(((document.getElementById('dss-pn') || {}).textContent || '').trim())", 70000, "the Alba after the train has gone")
-    r.page.wait_for_timeout(1500)
-    r.expect(not r.js("() => !!document.getElementById('ww-frame')"), "the walk's frame is still over the page after the train")
+    # 2026-11-27: the host drops the frame on a 300 ms poll after the page turns; a fixed 1.5 s raced it once under load, so wait for it (still fails if it never goes)
+    r.wait_for("() => !document.getElementById('ww-frame')", 15000, "the walk's frame is still over the page after the train")
     r.expect(r.js("() => !document.querySelector('.ww-out-btn, .ww-door')") and r.js("() => !/ww-out-btn|ww-door/.test(document.querySelector('tw-storydata').innerHTML)"), "the Dawn still carries a door to the walk")
 
 if __name__ == "__main__":

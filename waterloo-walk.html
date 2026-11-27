@@ -59,7 +59,7 @@
 <script>
 /* The page and its stage files must be one matched set: a new page with an older cached stage file fails at load and leaves the
    screen black. On a local server every load fetches them afresh; anywhere else they carry the page's version. */
-var WW_VERSION = '15';
+var WW_VERSION = '16';
 (function () {
   var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === 'file:', q = '?v=' + WW_VERSION + (local ? '-' + Date.now() : '');
   ['waterloo-walk-data.js', 'waterloo-walk-alley.js', 'waterloo-walk-chx.js', 'waterloo-walk-waterloo.js'].forEach(function (f) { document.write('<script src="' + f + q + '"><\/script>'); });
@@ -156,6 +156,48 @@ window.addEventListener('error', function (e) { WW_fail((e.message || 'a script 
   /* a passer-by: coat, shoulders, arms that swing, a head with hair or a hat, a soft shadow on the ground. No face. Faces +x */
   var COATS = [0x14171f, 0x191715, 0x241a16, 0x2a1418, 0x18221f, 0x4a3a2a, 0x0e0f12, 0x2c2f33, 0x141c2c, 0x0a0a0c, 0x3a1c1e, 0x20242c];
   var HAIRS = [0x0f0c0a, 0x1e140d, 0x4a4034, 0x08080a, 0x5a564e, 0x2a1a10], SKINS = [0x7a5c48, 0x5a3e30, 0x94765e, 0x3e2a20, 0x86685a], HATS = [0x101216, 0x3a1418, 0x1c2a22, 0x2a2a2e, 0x4a3c20];
+  /* 2026-11-27 overnight (Sam: "make it all up to the same level ... it gets a bit blocky"): a finishing pass for every stage after the Strand.
+     Plain boxes on lit materials get chamfered edges that catch the light, and every lit material carries wear in world space:
+     a soft grime at two scales, rain-less streaks down upright faces, and a roughness that varies, so no surface reads as clean CG. */
+  var WEAR_NOISE = 'float whash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }\n' +
+    'float wvn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(whash(i), whash(i + vec3(1.0, 0.0, 0.0)), f.x), mix(whash(i + vec3(0.0, 1.0, 0.0)), whash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y), mix(mix(whash(i + vec3(0.0, 0.0, 1.0)), whash(i + vec3(1.0, 0.0, 1.0)), f.x), mix(whash(i + vec3(0.0, 1.0, 1.0)), whash(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }\n' +
+    'float wfbm(vec3 p){ return 0.5 * wvn(p) + 0.3 * wvn(p * 2.03 + 3.1) + 0.2 * wvn(p * 4.01 + 1.7); }\n';
+  KIT.wear = function (m, amt) {
+    if (!m || !m.isMeshStandardMaterial || m.userData.worn || m.onBeforeCompile.toString().length > 40 && !m.userData.wearOK) return;
+    m.userData.worn = true;
+    m.onBeforeCompile = function (sh) {
+      sh.uniforms.uWear = { value: amt };
+      sh.vertexShader = 'varying vec3 vWW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vec4 wwp = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n wwp = instanceMatrix * wwp;\n#endif\n vWW = (modelMatrix * wwp).xyz;');
+      sh.fragmentShader = 'varying vec3 vWW;\nuniform float uWear;\n' + WEAR_NOISE + sh.fragmentShader
+        .replace('#include <map_fragment>', '#include <map_fragment>\n' +
+          ' vec3 wnr = normalize(cross(dFdx(vWW), dFdy(vWW))); float wup = 1.0 - abs(wnr.y);\n' +
+          ' float wn = wfbm(vWW * 0.55); float wd = wfbm(vWW * 5.3 + 7.1); float ws = wvn(vec3((vWW.x + vWW.z) * 7.0, vWW.y * 0.32, 0.5)) * wvn(vec3((vWW.x - vWW.z) * 2.1, vWW.y * 0.9, 3.5));\n' +
+          ' float wk = uWear;\n' +
+          ' diffuseColor.rgb *= 1.0 - wk * (0.22 * smoothstep(0.38, 0.86, wn) + 0.12 * (wd - 0.3) + wup * 0.16 * smoothstep(0.32, 0.7, ws));\n' +
+          ' diffuseColor.rgb *= mix(vec3(1.0), vec3(1.04, 1.0, 0.92), wk * wn * 0.8);\n')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor + uWear * (wd - 0.5) * 0.34 - uWear * (1.0 - wup) * 0.22 * smoothstep(0.55, 0.85, wn), 0.06, 1.0);');
+    };
+    m.customProgramCacheKey = function () { return 'ww-wear'; };
+    m.needsUpdate = true;
+  };
+  KIT.finish = function (sc, k) {
+    k = k == null ? 1 : k; var cache = {};
+    function chamfer(w, h, d, cx, cy, cz) {
+      var key = [w, h, d, cx, cy, cz].map(function (v) { return v.toFixed(3); }).join('|'); if (cache[key]) return cache[key];
+      var r = Math.min(0.05, Math.max(0.004, Math.min(w, h, d) * 0.12)), a = w / 2 - r, b = h / 2 - r, c = Math.min(r * 0.7, a * 0.5, b * 0.5);
+      var s = new THREE.Shape(); s.moveTo(-a + c, -b); s.lineTo(a - c, -b); s.lineTo(a, -b + c); s.lineTo(a, b - c); s.lineTo(a - c, b); s.lineTo(-a + c, b); s.lineTo(-a, b - c); s.lineTo(-a, -b + c); s.closePath();
+      var depth = Math.max(0.0005, d - 2 * r), g = new THREE.ExtrudeGeometry(s, { depth: depth, bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelSegments: 1, curveSegments: 1 });
+      g.translate(cx, cy, cz - depth / 2); return (cache[key] = g);
+    }
+    sc.traverse(function (o) {
+      if (!o.isMesh || Array.isArray(o.material) || o.userData.keepBox) return;
+      var m = o.material, gp = o.geometry && o.geometry.type === 'BoxGeometry' && o.geometry.parameters;
+      if (m.isMeshStandardMaterial) KIT.wear(m, (m.map ? 0.55 : 1) * k);
+      if (gp && m.isMeshStandardMaterial && !m.map && !m.transparent && Math.min(gp.width, gp.height, gp.depth) >= 0.02 && (gp.widthSegments || 1) === 1 && (gp.heightSegments || 1) === 1 && (gp.depthSegments || 1) === 1) {
+        var old = o.geometry; if (!old.boundingBox) old.computeBoundingBox(); var ctr = old.boundingBox.getCenter(new THREE.Vector3()), sz = old.boundingBox.getSize(new THREE.Vector3()); if (Math.abs(sz.x - gp.width) + Math.abs(sz.y - gp.height) + Math.abs(sz.z - gp.depth) > 0.003) return; o.geometry = chamfer(gp.width, gp.height, gp.depth, ctr.x, ctr.y, ctr.z); if (!old.userData.shared) old.dispose();
+      }
+    });
+  };
   KIT.figure = function (o) {
     o = o || {}; var dim = o.dim == null ? 1 : o.dim, tint = new THREE.Color(o.tint || 0xffffff);
     function mat(hex, k) { return new THREE.MeshStandardMaterial({ color: new THREE.Color(hex).multiplyScalar(Math.min(1.6, dim * 1.5) * (k || 1)).multiply(tint), roughness: 0.9, metalness: 0 }); }
@@ -570,6 +612,7 @@ window.addEventListener('error', function (e) { WW_fail((e.message || 'a script 
   var choices = {}; KIT.choices = choices;
   var alley = window.WW_buildAlley(), chx = window.WW_buildChx(KIT), bridge = buildBridge(), wl = window.WW_buildWaterloo(KIT);
   [chx, bridge, wl.strand, wl.tunnel, wl.arch, wl.concourse, wl.platform, wl.train].forEach(function (sg) { if (sg.lamps) sg.rigUpdate = KIT.rig(sg.scene, sg.lamps, sg.amb); });
+  [chx, bridge, wl.tunnel, wl.arch, wl.concourse, wl.platform, wl.train].forEach(function (sg) { KIT.finish(sg.scene, sg.wear); });
   var from = parseFloat(Q.get('from')), to = parseFloat(Q.get('to'));
   /* each entry is a stretch walked on foot with a portal at its far end; the last is the train, which you ride */
   var SEQ = [
@@ -777,6 +820,7 @@ window.addEventListener('error', function (e) { WW_fail((e.message || 'a script 
   })();
   window.__walk = {
     state: function () { return { stage: idx, id: cur.id, blur: canvas.style.filter, lat: st.lat, limits: cur.st.lat ? cur.st.lat(st.s) : [0, 0], s: st.s, from: S0, to: S1, done: st.done, speed: st.speed, yaw: st.yaw, pitch: st.pitch }; },
+    scene: function () { return cur.st.scene; }, THREE: THREE,
     goto: function (f) { st.s = S0 + (S1 - S0) * f; }, enter: enter, look: function (yaw, pitch) { st.yaw = yaw; st.pitch = pitch || 0; },
     auto: function (on) { auto = !!on; }, choices: choices, answer: answer, sound: function () { var o = { on: soundOn, clip: soundClip }; Object.keys(players).forEach(function (k) { o[k] = { t: +players[k].currentTime.toFixed(1), vol: +players[k].volume.toFixed(2), paused: players[k].paused }; }); return o; }, asking: function () { return asking && asking.id; }, cam: camera, renderer: renderer
   };

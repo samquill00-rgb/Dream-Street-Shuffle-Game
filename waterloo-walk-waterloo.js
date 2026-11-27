@@ -148,6 +148,58 @@ window.WW_buildWaterloo = function (kit) {
     }), true);
   }
 
+  /* 2026-11-27 overnight: a car's body as a shape, not a box. The section has a skirt, a side that swells a little and draws in, a cantrail and a
+     rounded roof; it is swept along the car. Group 0 (skirt and side) takes the trainSide picture laid as on the old box; group 1 is the roof. */
+  var CAR_HALF = [[1.20, 0.08], [1.26, 0.40], [1.40, 0.55], [1.43, 1.0], [1.43, 1.65], [1.41, 2.05], [1.35, 2.32], [1.20, 2.55], [0.92, 2.70], [0.48, 2.79], [0, 2.82]];
+  var carGeoCache = {};
+  function carBody(len) {
+    if (carGeoCache[len]) return carGeoCache[len];
+    var P = CAR_HALF.slice(), L = CAR_HALF.slice(0, -1).reverse().map(function (q) { return [-q[0], q[1]]; }); P = P.concat(L);
+    var pos = [], nor = [], uv = [], g = new THREE.BufferGeometry(), z0 = -len / 2, z1 = len / 2, side = [], roof = [];
+    function nrm(i) { var a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dy / l, -dx / l]; }
+    for (var i = 0; i < P.length - 1; i++) {
+      var a = P[i], b = P[i + 1], na = nrm(i), nb = nrm(i + 1), isRoof = a[1] >= 2.3 && b[1] >= 2.3;
+      var va = (a[1] - 0.075) / 2.75, vb = (b[1] - 0.075) / 2.75, base = pos.length / 3;
+      pos.push(a[0], a[1], z0, b[0], b[1], z0, b[0], b[1], z1, a[0], a[1], z0, b[0], b[1], z1, a[0], a[1], z1);
+      [na, nb, nb, na, nb, na].forEach(function (n) { nor.push(n[0], n[1], 0); });
+      uv.push(0, va, 0, vb, 1, vb, 0, va, 1, vb, 1, va);
+      (isRoof ? roof : side).push(base);
+    }
+    /* the section's normals point out if the profile runs anticlockwise; flip them if the sweep came out inside-out */
+    var tri = []; var allPos = pos.slice(), allNor = nor.slice(), allUv = uv.slice(); pos = []; nor = []; uv = [];
+    function take(list) { list.forEach(function (bi) { for (var k = 0; k < 6; k++) { var j = bi + k; pos.push(allPos[j * 3], allPos[j * 3 + 1], allPos[j * 3 + 2]); nor.push(allNor[j * 3], allNor[j * 3 + 1], allNor[j * 3 + 2]); uv.push(allUv[j * 2], allUv[j * 2 + 1]); } }); }
+    take(side); var nSide = pos.length / 3; take(roof);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.addGroup(0, nSide, 0); g.addGroup(nSide, pos.length / 3 - nSide, 1); g.userData.shared = true;
+    return (carGeoCache[len] = g);
+  }
+  /* 2026-11-27 overnight: a draped figure turned on a lathe (stone groups on the arch; no faces), and a road car as a side profile with its glass */
+  function figure(h, mat, x, y, z, lean) {
+    var P = [[0.62, 0], [0.66, 0.08], [0.56, 0.2], [0.5, 0.6], [0.44, 1.2], [0.38, 1.8], [0.31, 2.15], [0.4, 2.42], [0.37, 2.62], [0.17, 2.74], [0.14, 2.84], [0.18, 2.98], [0.16, 3.12], [0.05, 3.2], [0, 3.21]].map(function (q) { return new THREE.Vector2(q[0] * h / 3.2, q[1] * h / 3.2); });
+    var gp = new THREE.Group(), body = new THREE.Mesh(new THREE.LatheGeometry(P, 12), mat); gp.add(body);
+    var arm = new THREE.Mesh(new THREE.CylinderGeometry(0.08 * h / 3.2, 0.12 * h / 3.2, h * 0.38, 7), mat); arm.position.set(0.36 * h / 3.2, h * 0.68, 0.1 * h / 3.2); arm.rotation.z = -0.5 - (lean || 0); gp.add(arm);
+    var fold = new THREE.Mesh(new THREE.ConeGeometry(0.42 * h / 3.2, h * 0.5, 9, 1, true), mat); fold.position.set(-0.22 * h / 3.2, h * 0.3, 0.12 * h / 3.2); fold.rotation.z = 0.12; gp.add(fold);
+    gp.position.set(x, y, z); gp.rotation.z = (lean || 0) * 0.3; scene.add(gp); return gp;
+  }
+  function carShell(taxi, paint, parent) {
+    var L = taxi ? [[-2.1, 0.28], [2.05, 0.28], [2.12, 0.6], [2.02, 0.86], [1.0, 0.95], [0.62, 1.58], [-1.25, 1.62], [-1.9, 1.25], [-2.12, 0.95], [-2.16, 0.5]]
+                 : [[-2.1, 0.28], [2.08, 0.28], [2.14, 0.55], [2.02, 0.8], [1.05, 0.86], [0.5, 1.33], [-0.9, 1.37], [-1.62, 0.95], [-2.1, 0.88], [-2.16, 0.5]];
+    var G = taxi ? [[0.92, 0.98], [0.58, 1.5], [-1.18, 1.53], [-1.78, 1.12], [-1.8, 0.98]] : [[0.98, 0.9], [0.48, 1.28], [-0.86, 1.31], [-1.5, 0.94]];
+    function ex(pts, depth, bev) { var sh = new THREE.Shape(); sh.moveTo(pts[0][0], pts[0][1]); pts.slice(1).forEach(function (q) { sh.lineTo(q[0], q[1]); }); sh.closePath(); var g = new THREE.ExtrudeGeometry(sh, { depth: depth, bevelEnabled: bev > 0, bevelThickness: bev, bevelSize: bev, bevelSegments: 2, curveSegments: 1 }); g.translate(0, 0, -depth / 2); g.rotateY(Math.PI / 2); return g; }
+    var b = new THREE.Mesh(ex(L, 1.62, 0.08), basic({ color: paint, roughness: 0.32, metalness: 0.25 })); parent.add(b);
+    var gl = new THREE.Mesh(ex(G, 1.84, 0), basic({ color: 0x0b0d12, roughness: 0.12, metalness: 0.4 })); parent.add(gl);
+    return b;
+  }
+  function carEnd() { var sh = new THREE.Shape(); var P = CAR_HALF.concat(CAR_HALF.slice(0, -1).reverse().map(function (q) { return [-q[0], q[1]]; })); sh.moveTo(P[0][0], P[0][1]); P.slice(1).forEach(function (q) { sh.lineTo(q[0], q[1]); }); sh.closePath(); return new THREE.ShapeGeometry(sh); }
+  /* a car at (x, z): its body, its two ends, and its bogies below the platform's edge */
+  function car(x, z, len, sideMat, roofMat, endMat, parent) {
+    var grp = new THREE.Group(); grp.position.set(x, 0, z); (parent || scene).add(grp);
+    var m = new THREE.Mesh(carBody(len), [sideMat, roofMat]); m.material.forEach(function (q) { q.side = THREE.DoubleSide; }); grp.add(m);
+    var eg = carEnd(); [-1, 1].forEach(function (e) { var c = new THREE.Mesh(eg, endMat); c.position.z = e * len / 2; c.rotation.y = e > 0 ? 0 : Math.PI; grp.add(c); });
+    var dark = basic({ color: 0x141416 }); [-1, 1].forEach(function (e) { box(2.3, 0.5, 2.8, dark, 0, -0.22, e * (len / 2 - 3.2), grp); [-1, 1].forEach(function (w) { cyl(0.42, 0.42, 0.12, dark, 0, -0.3, e * (len / 2 - 3.2) + w * 0.95, grp, 14).rotation.z = Math.PI / 2; }); });
+    return grp;
+  }
+
   /* ================= the tunnel under the railway (IMG_2591) ================= */
   function buildTunnel() {
     LITK = 0.4; scene = new THREE.Scene(); FX = []; EXTRA = []; scene.background = new THREE.Color(0x09090b); scene.fog = new THREE.FogExp2(0x121214, 0.007);
@@ -275,7 +327,7 @@ window.WW_buildWaterloo = function (kit) {
     var cars = [];
     for (var c = 0; c < 7; c++) {
       var g = new THREE.Group(), dir = c % 2 ? 1 : -1, taxi = rnd() < 0.5;
-      box(1.8, taxi ? 1.5 : 1.1, 4.2, basic({ color: taxi ? 0x0c0c0e : [0x5a1418, 0x1a2230, 0x3a3a3c][c % 3] }), 0, taxi ? 0.95 : 0.75, 0, g); box(1.6, 0.5, 2.2, basic({ color: 0x15171c }), 0, taxi ? 1.75 : 1.45, 0.2, g);
+      carShell(taxi, taxi ? 0x0c0c0e : [0x5a1418, 0x1a2230, 0x3a3a3c][c % 3], g); /* 2026-11-27 overnight: shaped, not two boxes */
       glow(-0.6, 0.75, -2.15, 1.5, 0xfff6d8, 1, g); glow(0.6, 0.75, -2.15, 1.5, 0xfff6d8, 1, g); glow(-0.6, 0.8, 2.15, 1.3, 0xff2010, 1, g); glow(0.6, 0.8, 2.15, 1.3, 0xff2010, 1, g);
       g.rotation.y = dir > 0 ? Math.PI : 0; scene.add(g); cars.push({ g: g, dir: dir, x: dir > 0 ? -6.6 : -11, z: -60 + rnd() * 90, v: 5 + rnd() * 4 });
     }
@@ -284,8 +336,20 @@ window.WW_buildWaterloo = function (kit) {
     var stoneL = basic({ color: 0x8f8a7c }), stoneD = basic({ color: 0x6a665c });
     [-9.6, -6.6, 6.6, 9.6, -20, 20, -28, 28].forEach(function (dx) { box(1.4, 22, 0.9, stoneL, ARCH_X + dx, 11, FACE_Z + 0.45); box(1.8, 0.6, 1.2, stoneD, ARCH_X + dx, 22.3, FACE_Z + 0.5); box(1.8, 1.2, 1.2, stoneD, ARCH_X + dx, 0.6, FACE_Z + 0.5); });
     box(64, 0.9, 1.3, stoneD, ARCH_X, 23.4, FACE_Z + 0.55); box(64, 0.5, 0.9, stoneL, ARCH_X, 8.6, FACE_Z + 0.4); box(20, 1.2, 1.5, stoneL, ARCH_X, 25.2, FACE_Z + 0.6);
-    [-8.1, 8.1].forEach(function (dx) { box(2.6, 3.2, 1.6, stoneL, ARCH_X + dx, 12.6, FACE_Z + 0.9); var fig = new THREE.Mesh(new THREE.ConeGeometry(1.0, 3.4, 6), stoneL); fig.position.set(ARCH_X + dx, 15.6, FACE_Z + 0.9); scene.add(fig); box(0.5, 0.06, 1.2, iron2(), ARCH_X + dx * 0.72, 5.2, FACE_Z + 1.0); glow(ARCH_X + dx * 0.72, 4.9, FACE_Z + 1.6, 3.4, 0xffe2a8, 0.8); kit.cone(scene, ARCH_X + dx * 0.72, 4.9, FACE_Z + 1.6, 4.9, 2.6, 0xffe2a8, 0.12); });
-    var figTop = new THREE.Mesh(new THREE.ConeGeometry(2.2, 4.6, 7), stoneL); figTop.position.set(ARCH_X, 28, FACE_Z + 0.6); scene.add(figTop);
+    [-8.1, 8.1].forEach(function (dx) { box(2.6, 3.2, 1.6, stoneL, ARCH_X + dx, 12.6, FACE_Z + 0.9); figure(3.4, stoneL, ARCH_X + dx - 0.5, 14.2, FACE_Z + 0.9, 0.2); figure(2.6, stoneL, ARCH_X + dx + 0.7, 14.2, FACE_Z + 1.1, -0.35); box(0.5, 0.06, 1.2, iron2(), ARCH_X + dx * 0.72, 5.2, FACE_Z + 1.0); glow(ARCH_X + dx * 0.72, 4.9, FACE_Z + 1.6, 3.4, 0xffe2a8, 0.8); kit.cone(scene, ARCH_X + dx * 0.72, 4.9, FACE_Z + 1.6, 4.9, 2.6, 0xffe2a8, 0.12); });
+    box(5.2, 1.0, 2.2, stoneD, ARCH_X, 26.3, FACE_Z + 0.6); figure(4.6, stoneL, ARCH_X, 26.8, FACE_Z + 0.6, 0.1); figure(3.0, stoneL, ARCH_X - 1.6, 26.8, FACE_Z + 0.9, 0.4); figure(3.0, stoneL, ARCH_X + 1.6, 26.8, FACE_Z + 0.9, -0.4);
+    /* 2026-11-27 overnight: the arch itself in the round. An archivolt and jambs stand proud, a keystone at the crown; behind the face a vault
+       runs back three metres, lit warm from within, so the opening has depth and the portal sits inside it */
+    var AR = 6.1, SPR = 16, stoneM = basic({ color: 0xa49e8e, roughness: 0.9 }), soff = basic({ color: 0x9a7e4c, roughness: 0.85, side: THREE.BackSide });
+    var volt = new THREE.Mesh(new THREE.TorusGeometry(AR + 0.35, 0.42, 8, 40, Math.PI), stoneM); volt.position.set(ARCH_X, SPR, FACE_Z + 0.55); scene.add(volt);
+    var volt2 = new THREE.Mesh(new THREE.TorusGeometry(AR + 1.15, 0.22, 6, 40, Math.PI), stoneM); volt2.position.set(ARCH_X, SPR, FACE_Z + 0.4); scene.add(volt2);
+    [-1, 1].forEach(function (sd) { box(0.85, SPR - 1.0, 0.9, stoneM, ARCH_X + sd * (AR + 0.35), 1.0 + (SPR - 1.0) / 2, FACE_Z + 0.5); box(1.4, 0.55, 1.2, stoneD, ARCH_X + sd * (AR + 0.4), SPR, FACE_Z + 0.6); });
+    var key = box(1.2, 1.9, 1.2, stoneM, ARCH_X, SPR + AR + 0.55, FACE_Z + 0.7); key.scale.x = 1;
+    var vault = new THREE.Mesh(new THREE.CylinderGeometry(AR, AR, 3.2, 32, 1, true, -Math.PI / 2, Math.PI), soff); vault.rotation.x = Math.PI / 2; vault.position.set(ARCH_X, SPR, FACE_Z - 1.55); scene.add(vault);
+    [-1, 1].forEach(function (sd) { plane(3.2, SPR - 1.0, basic({ color: 0xc8a868, roughness: 0.85 }), ARCH_X + sd * AR, 1.0 + (SPR - 1.0) / 2, FACE_Z - 1.55, -sd * Math.PI / 2); });
+    for (var cf = 0; cf < 9; cf++) { var a9 = Math.PI * (cf + 0.5) / 9; var rib = box(0.25, 0.25, 3.2, basic({ color: 0x9a8058 }), ARCH_X + Math.cos(a9) * (AR - 0.1), SPR + Math.sin(a9) * (AR - 0.1), FACE_Z - 1.55); rib.rotation.z = a9; }
+    plane(AR * 2, SPR + AR, new THREE.MeshBasicMaterial({ color: 0x3a2a14 }), ARCH_X, (SPR + AR) / 2, FACE_Z - 3.12, 0);
+    EXTRA.push({ x: ARCH_X, y: 11, z: FACE_Z - 1.8, c: 0xffd890, i: 0.8, d: 10 });
     function iron2() { return basic({ color: 0x151517 }); }
     [-5.5, 0, 5.5].forEach(function (dx) { var r = box(0.05, 0.05, 3.4, basic({ color: 0x8a6a2a }), ARCH_X + dx, 1.55, FACE_Z + 3.9); r.rotation.x = -0.32; cyl(0.03, 0.03, 1.0, basic({ color: 0x8a6a2a }), ARCH_X + dx, 0.5, FACE_Z + 5.4); cyl(0.03, 0.03, 1.0, basic({ color: 0x8a6a2a }), ARCH_X + dx, 1.5, FACE_Z + 2.4); });
     /* the lamps' light in the air and on the stones; the front's light spilled down the steps; the road's shine */
@@ -301,7 +365,7 @@ window.WW_buildWaterloo = function (kit) {
     cars.forEach(function (c) { [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { var wh = cyl(0.36, 0.36, 0.24, basic({ color: 0x08080a }), q[0] * 0.82, 0.36, q[1] * 1.3, c.g, 12); wh.rotation.z = Math.PI / 2; }); streak(0, -6.6, 2.2, 9, 0xfff2d0, 0.5, c.g); streak(0, 5.6, 2.0, 7, 0xff2010, 0.45, c.g); });
     /* the railway on its viaduct beyond the road, a lit train drawn across it */
     box(160, 1.4, 6, basic({ color: 0x0e0e10 }), -70, 9, -84); for (var ar = -140; ar < 0; ar += 14) box(2.4, 8.4, 6, basic({ color: 0x15130f }), ar, 4.2, -84);
-    var tsd = trainSide(); box(70, 2.7, 2.8, [basic({ color: 0x9a9c9e }), basic({ color: 0x9a9c9e }), basic({ color: 0x2a2c2e }), basic({ color: 0x111111 }), basic({ map: rep(tsd, 3.5, 1), color: 0xa0a0a0 }), basic({ map: rep(tsd, 3.5, 1), color: 0xa0a0a0 })], -70, 11.1, -84);
+    var tsd = trainSide(), vt = new THREE.Group(); vt.position.set(-70, 9.7, -84); vt.rotation.y = Math.PI / 2; scene.add(vt); for (var vc = 0; vc < 3; vc++) car(0, -21 + vc * 21, 20.4, basic({ map: tsd, color: 0xa0a0a0 }), basic({ color: 0x3a3c40 }), basic({ color: 0x111214 }), vt);
     var P = pathOf([[2.5, 12], [2.5, -34], [ARCH_X, FACE_Z + 8], [ARCH_X, FACE_Z + 0.6]]), people = crowd(40, [-3, 8.5, -56, 14], { along: true, towards: 0.75, dim: 0.68, tint: 0xffd2a0 });
     function rise(z) { return Math.max(0, Math.min(1.02, (FACE_Z + 5.4 - z) / 3 * 1.02)); }
     /* ---------- 2026-11-27, second pass ---------- */
@@ -404,23 +468,30 @@ window.WW_buildWaterloo = function (kit) {
   function buildPlatform() {
     LITK = 0.45; scene = new THREE.Scene(); FX = []; EXTRA = []; scene.background = new THREE.Color(0x090a0c); scene.fog = new THREE.FogExp2(0x101114, 0.006);
     var DOOR_Z = -31, PW = 3.6;
-    var conc = tex(cv(128, 128, function (g, w, h) { g.fillStyle = '#77756f'; g.fillRect(0, 0, w, h); for (var i = 0; i < 1400; i++) { g.fillStyle = 'rgba(' + (rnd() < 0.5 ? '30,30,30' : '190,188,180') + ',' + rnd() * 0.1 + ')'; g.fillRect(rnd() * w, rnd() * h, 2, 2); } g.fillStyle = 'rgba(40,40,40,.35)'; g.fillRect(0, 0, w, 2); }), true);
-    plane(PW * 2, 120, basic({ map: rep(conc, 4, 60) }), 0, 0, -50, 0, -Math.PI / 2);
+    /* 2026-11-27 overnight: the platform is laid in slabs, each its own shade, with gum, stains and worn paths */
+    var conc = tex(kit.soiled(cv(512, 512, function (g, w, h) { g.fillStyle = '#6e6c66'; g.fillRect(0, 0, w, h); for (var sy = 0; sy < 4; sy++) for (var sx = 0; sx < 3; sx++) { var v = 96 + Math.floor(rnd() * 26); g.fillStyle = 'rgb(' + v + ',' + (v - 2) + ',' + (v - 7) + ')'; g.fillRect(sx * 171 + 2, sy * 128 + 2, 167, 124); } for (var i = 0; i < 9000; i++) { g.fillStyle = 'rgba(' + (rnd() < 0.5 ? '30,30,30' : '200,198,190') + ',' + rnd() * 0.12 + ')'; g.fillRect(rnd() * w, rnd() * h, 2, 2); } for (var gm = 0; gm < 40; gm++) { g.fillStyle = 'rgba(30,30,28,' + (0.25 + rnd() * 0.4) + ')'; g.beginPath(); g.arc(rnd() * w, rnd() * h, 2 + rnd() * 3, 0, 7); g.fill(); } }), 'floor', 0.9), true);
+    plane(PW * 2, 120, basic({ map: rep(conc, 2.4, 40), roughness: 0.7 }), 0, 0, -50, 0, -Math.PI / 2);
+    var blister = tex(cv(64, 64, function (g, w, h) { g.fillStyle = '#b8a77a'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(70,60,40,.55)'; for (var y = 4; y < h; y += 10) for (var x = (y / 10) % 2 ? 9 : 4; x < w; x += 10) { g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill(); } g.fillStyle = 'rgba(60,55,45,.3)'; g.fillRect(0, 0, w, 1); }), true);
+    [-1, 1].forEach(function (sd) { plane(0.4, 120, basic({ map: rep(blister, 1, 300), roughness: 0.8 }), sd * (PW - 1.18), 0.003, -50, 0, -Math.PI / 2); });
     [-1, 1].forEach(function (sd) { plane(0.42, 120, basic({ color: 0xc9b23a }), sd * (PW - 0.75), 0.004, -50, 0, -Math.PI / 2); plane(0.1, 120, basic({ color: 0xe8e4d8 }), sd * (PW - 0.12), 0.004, -50, 0, -Math.PI / 2); box(0.3, 1.1, 120, basic({ color: 0x4a4944 }), sd * (PW + 0.15), -0.55, -50); });
     plane(60, 140, basic({ color: 0x0d0d0e }), 0, -1.1, -50, 0, -Math.PI / 2);
     for (var hz = 2; hz > -100; hz -= 9) { var s = plane(3.5, 6, basic({ map: shine, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), 0.8, 0.01, hz, 0, -Math.PI / 2); s.renderOrder = 1; }
     /* the train on the left, its doors open by you; another across the track on the right */
-    var side = trainSide(), body = basic({ color: 0xc9ccce });
+    var side = trainSide(), body = basic({ color: 0xc9ccce }), sideM = basic({ map: side, roughness: 0.42, metalness: 0.15 }), sideM2 = basic({ map: side, color: 0xa8b4c4, roughness: 0.45, metalness: 0.15 }), roofM = basic({ color: 0x55585c, roughness: 0.7 }), endM = basic({ color: 0x1a1b1e });
     for (var c = 0; c < 6; c++) {
       var z = 2 - c * 20.3 - 10;
-      box(2.8, 2.75, 20, [basic({ map: side }), basic({ map: side }), basic({ color: 0x9a9c9e }), basic({ color: 0x111111 }), body, body], -PW - 1.75, 1.45, z);
-      box(2.8, 2.75, 20, [basic({ map: side, color: 0xa8b4c4 }), basic({ map: side, color: 0xa8b4c4 }), basic({ color: 0x7a7c80 }), basic({ color: 0x111111 }), body, body], PW + 5.2, 1.45, z - 6);
+      car(-PW - 1.75, z, 20, sideM, roofM, endM); car(PW + 5.2, z - 6, 20, sideM2, roofM, endM); /* 2026-11-27 overnight: shaped bodies, not boxes */
     }
-    box(0.1, 2.05, 1.5, basic({ color: 0xd9cfa8 }), -PW - 0.36, 1.2, DOOR_Z); glow(-PW - 0.2, 1.3, DOOR_Z, 3.0, 0xfff0c8, 0.25);
-    [-1, 1].forEach(function (sd) { box(0.06, 2.05, 0.75, basic({ color: 0xc9ccce }), -PW - 0.33, 1.2, DOOR_Z + sd * 1.12); box(0.07, 2.05, 0.06, basic({ color: 0xe0b01c }), -PW - 0.32, 1.2, DOOR_Z + sd * 0.76); });
+    box(0.1, 2.05, 1.5, basic({ color: 0x8a8068 }), -PW - 1.0, 1.2, DOOR_Z); glow(-PW - 0.6, 1.3, DOOR_Z, 2.2, 0xfff0c8, 0.2); /* 2026-11-27 overnight: the doorway is a recess, its leaves slid into their pockets */
+    [-1, 1].forEach(function (sd) { box(0.5, 2.1, 0.06, basic({ color: 0x15161a }), -PW - 0.55, 1.22, DOOR_Z + sd * 0.78); }); box(0.5, 0.08, 1.62, basic({ color: 0x15161a }), -PW - 0.55, 2.28, DOOR_Z);
+    [-1, 1].forEach(function (sd) { box(0.06, 2.05, 0.75, basic({ color: 0xc9ccce }), -PW - 0.36, 1.2, DOOR_Z + sd * 1.16); box(0.07, 2.05, 0.06, basic({ color: 0xe0b01c }), -PW - 0.34, 1.2, DOOR_Z + sd * 0.8); });
     plane(1.5, 1.0, basic({ color: 0xd9d4c6 }), -PW - 0.2, 0.004, DOOR_Z, 0, -Math.PI / 2);
     /* the roof and its columns; lamps; the indicator with its amber rows; the blue 3 */
-    plane(40, 130, basic({ color: 0x15161a }), 0, 7.4, -50, 0, Math.PI / 2);
+    plane(40, 130, basic({ color: 0x15161a }), 0, 10.6, -50, 0, Math.PI / 2);
+    /* 2026-11-27 overnight: the canopy is ridge and furrow, glass in iron glazing bars, sooted; the night shows dimly through it */
+    var canopy = tex(kit.soiled(cv(256, 256, function (g, w, h) { g.fillStyle = '#1c2230'; g.fillRect(0, 0, w, h); for (var y = 0; y < h; y += 64) { var gr = g.createLinearGradient(0, y, 0, y + 64); gr.addColorStop(0, '#2c3444'); gr.addColorStop(0.5, '#141a24'); gr.addColorStop(1, '#262e3c'); g.fillStyle = gr; g.fillRect(0, y, w, 64); } g.fillStyle = '#3a3c40'; for (var x = 0; x < w; x += 32) g.fillRect(x, 0, 3, h); for (var y2 = 0; y2 < h; y2 += 64) { g.fillRect(0, y2, w, 6); g.fillRect(0, y2 + 31, w, 2); } }), 'soot', 0.7), true);
+    [-1, 1].forEach(function (sd) { for (var rz = 0; rz < 3; rz++) { var cp = plane(10, 130, basic({ map: rep(canopy, 4, 52), color: 0x9098a8, roughness: 0.62, metalness: 0.0, side: THREE.DoubleSide }), 0.6 + sd * 2.4 + (rz - 1) * 9.8, 9.0, -50, 0, Math.PI / 2); cp.rotation.y = sd * 0.32; } });
+    for (var rb = -12; rb <= 14; rb += 4.9) box(0.12, 0.22, 130, basic({ color: 0x2e3034 }), rb, 8.0, -50);
     for (var tz = 0; tz > -110; tz -= 6) plane(26, 1.5, basic({ map: rep(lattice, 9, 1), transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, color: 0x9a9c98 }), 2, 6.5, tz, 0);
     for (var cz = -4; cz > -100; cz -= 12) { box(0.3, 7, 0.3, basic({ color: 0xa8a69c }), PW - 1.5, 3.5, cz); box(0.5, 1.2, 0.5, basic({ color: 0x5a5c60 }), PW - 1.5, 0.6, cz); box(0.9, 0.12, 0.3, basic({ color: 0xffffff }), 0.6, 5.6, cz + 5); glow(0.6, 5.4, cz + 5, 4.5, 0xf4f6ff, 0.7); }
     var ind = tex(cv(256, 256, function (g, w, h) { g.fillStyle = '#08090b'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffb030'; g.fillRect(14, 16, 70, 22); g.fillRect(160, 16, 80, 22); for (var r = 0; r < 7; r++) { var x = 14; while (x < 230) { var bw = 10 + rnd() * 40; if (rnd() < 0.8) g.fillRect(x, 56 + r * 26, Math.min(bw, 240 - x), 13); x += bw + 8; } } }));
@@ -458,7 +529,7 @@ window.WW_buildWaterloo = function (kit) {
     box(0.5, 0.9, 0.5, basic({ color: 0x2a2c30 }), PW - 1.5, 0.45, -11); box(0.54, 0.08, 0.54, new THREE.MeshStandardMaterial({ color: 0xe0b01c, roughness: 0.6 }), PW - 1.5, 0.94, -11);
     [[-9, 0xff2a1a], [-5.5, 0xffb030], [6, 0x30ff60], [9.5, 0xff2a1a]].forEach(function (q) { box(0.12, 4.2, 0.12, basic({ color: 0x101214 }), q[0], 2.1, -104); box(0.4, 1.0, 0.3, basic({ color: 0x0a0a0c }), q[0], 4.4, -104); glow(q[0], 4.5, -103.7, 1.6, q[1], 1); });
     /* the platform's lamps */ var LAMPS = [], lq2; for (lq2 = -4; lq2 > -100; lq2 -= 12) LAMPS.push({ x: 0.6, y: 5.4, z: lq2 + 5, c: 0xf4f6ff, i: 2.0, d: 17 });
-    LAMPS.push({ x: -PW - 0.9, y: 1.6, z: DOOR_Z, c: 0xfff0c8, i: 1.4, d: 7 }); for (lq2 = -8; lq2 > -100; lq2 -= 10) LAMPS.push({ x: -PW - 0.3, y: 2.2, z: lq2, c: 0xf0dfa6, i: 0.7, d: 6 });
+    LAMPS.push({ x: -PW - 1.6, y: 1.9, z: DOOR_Z, c: 0xfff0c8, i: 1.1, d: 6 }); for (lq2 = -8; lq2 > -100; lq2 -= 10) LAMPS.push({ x: -PW - 0.3, y: 2.2, z: lq2, c: 0xf0dfa6, i: 0.7, d: 6 });
     var AMB = [0x3c3e48, 0x2a2a2e, 0.42, 0.15];
     EXTRA.forEach(function (e) { LAMPS.push(e); }); var myFX = FX; tiredLamp(LAMPS[Math.min(LAMPS.length - 1, 2)]); untone(scene);
     return { lamps: LAMPS, amb: AMB, grade: 'saturate(1.0) sepia(.05) contrast(1.1) brightness(.95)', scene: scene, length: P.len, fov: 64, near: 0.1, far: 300, bloom: [0.36, 0.5, 0.84], nearDist: 5, yawMax: 2.3, portal: { w: 1.9, h: 2.5 },

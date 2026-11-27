@@ -81,9 +81,12 @@ window.WW_buildWaterloo = function (kit) {
     var p = new THREE.Points(g, new THREE.PointsMaterial({ color: col, size: 1.7, sizeAttenuation: false, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); p.position.set(x, y, z); scene.add(p);
     FX.push(function (dt, t) { p.rotation.y = t * 0.07; p.position.y = y + Math.sin(t * 0.31 + x) * 0.14; });
   }
+  var GRATE_T = null;
   /* steam off a grating in the pavement */
   function steam(x, z, k) {
-    box(0.7, 0.02, 0.45, new THREE.MeshBasicMaterial({ color: 0x070707 }), x, 0.012, z); var list = [];
+    /* 2026-11-27 overnight: an iron grating, a frame and bars with the dark between, not a black slab */
+    if (!GRATE_T) GRATE_T = tex(cv(128, 84, function (g, w, h) { g.fillStyle = '#050505'; g.fillRect(0, 0, w, h); g.fillStyle = '#6a6862'; g.fillRect(0, 0, w, 7); g.fillRect(0, h - 7, w, 7); g.fillRect(0, 0, 7, h); g.fillRect(w - 7, 0, 7, h); g.fillStyle = '#4e4c47'; for (var bx = 13; bx < w - 8; bx += 9) g.fillRect(bx, 7, 4, h - 14); g.fillRect(7, h / 2 - 2, w - 14, 4); g.fillStyle = 'rgba(160,140,110,.25)'; for (var i = 0; i < 40; i++) g.fillRect(rnd() * w, rnd() * h, 2, 1); }));
+    box(0.7, 0.02, 0.45, basic({ map: GRATE_T, color: 0xb0aca4, lit: false, roughness: 0.55, metalness: 0.4 }), x, 0.012, z); var list = [];
     for (var i = 0; i < 8; i++) { var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: kit.glowTex, color: 0xc8c2b8, transparent: true, opacity: 0, depthWrite: false })); scene.add(sp); list.push(sp); }
     FX.push(function (dt, t) { list.forEach(function (sp, i) { var p = ((t * 0.13) + i / 8) % 1; sp.position.set(x + Math.sin(p * 5 + i) * 0.3 * p, 0.15 + p * 3.4, z + Math.cos(p * 4 + i * 2) * 0.25 * p); var sc = 0.6 + p * 2.6; sp.scale.set(sc, sc, 1); sp.material.opacity = (k || 0.2) * Math.sin(p * Math.PI); }); });
   }
@@ -180,9 +183,14 @@ window.WW_buildWaterloo = function (kit) {
     /* the bridge deck overhead: riveted plates, a cross girder every metre and a half, two long ones */
     var plate = tex(cv(128, 128, function (g, w, h) { g.fillStyle = '#9d988a'; g.fillRect(0, 0, w, h); g.fillStyle = '#b3ae9f'; g.fillRect(3, 3, w - 6, h - 6); g.fillStyle = '#7d786c'; for (var i = 8; i < w; i += 12) { g.fillRect(i, 6, 3, 3); g.fillRect(i, h - 9, 3, 3); g.fillRect(6, i, 3, 3); g.fillRect(w - 9, i, 3, 3); } }), true);
     plane(HW * 2, LEN, basic({ map: rep(plate, 6, 34), color: 0xb0aa9c }), 0, H, zc, 0, Math.PI / 2);
-    var nB = Math.floor(LEN / 1.5), beams = new THREE.InstancedMesh(new THREE.BoxGeometry(HW * 2, 0.62, 0.22), basic({ color: 0xa39d8e }), nB), o = new THREE.Object3D();
-    for (var i = 0; i < nB; i++) { o.position.set(0, H - 0.31, Z0 - 0.8 - i * 1.5); o.updateMatrix(); beams.setMatrixAt(i, o.matrix); } scene.add(beams);
-    [-1.7, 1.7].forEach(function (x) { box(0.4, 0.95, LEN, basic({ color: 0x8e897b }), x, H - 0.47, zc); });
+    /* 2026-11-27 overnight: the girders are I-sections, a web between two flanges, not solid bars */
+    function iShape(bf, d, tf, tw) { var q = new THREE.Shape(), a2 = bf / 2, w2 = tw / 2; q.moveTo(-a2, 0); q.lineTo(a2, 0); q.lineTo(a2, tf); q.lineTo(w2, tf); q.lineTo(w2, d - tf); q.lineTo(a2, d - tf); q.lineTo(a2, d); q.lineTo(-a2, d); q.lineTo(-a2, d - tf); q.lineTo(-w2, d - tf); q.lineTo(-w2, tf); q.lineTo(-a2, tf); q.closePath(); return q; }
+    var crossG = new THREE.ExtrudeGeometry(iShape(0.24, 0.62, 0.04, 0.03), { depth: HW * 2, bevelEnabled: false }); crossG.rotateY(Math.PI / 2); crossG.translate(-HW, 0, 0);
+    var girderM = basic({ color: 0xa39d8e, roughness: 0.7, metalness: 0.15 }); kit.wear && kit.wear(girderM, 1.4);
+    var nB = Math.floor(LEN / 1.5), beams = new THREE.InstancedMesh(crossG, girderM, nB), o = new THREE.Object3D();
+    for (var i = 0; i < nB; i++) { o.position.set(0, H - 0.62, Z0 - 0.8 - i * 1.5); o.updateMatrix(); beams.setMatrixAt(i, o.matrix); } beams.userData.keepBox = true; scene.add(beams);
+    var longG = new THREE.ExtrudeGeometry(iShape(0.42, 0.95, 0.05, 0.04), { depth: LEN, bevelEnabled: false }); longG.translate(0, 0, -LEN / 2);
+    [-1.7, 1.7].forEach(function (x) { var lg = new THREE.Mesh(longG, basic({ color: 0x8e897b, roughness: 0.7, metalness: 0.15 })); lg.position.set(x, H - 0.95, zc); lg.userData.keepBox = true; scene.add(lg); });
     /* right: white glazed brick with great black letters; left: a pale hoarding covered in colour. Shapes only, nothing to read */
     var glazed = tex(cv(2048, 512, function (g, w, h) {
       g.fillStyle = '#c9c7c0'; g.fillRect(0, 0, w, h);
@@ -227,7 +235,12 @@ window.WW_buildWaterloo = function (kit) {
     /* a drain down the middle and the wet that lies along it */
     plane(0.3, LEN, basic({ color: 0x0c0c0d }), -0.4, 0.006, zc, 0, -Math.PI / 2); streak(-0.4, zc, 1.6, LEN, 0xd8dce8, 0.3);
     /* the cafe: chairs, shut parasols, a string of bulbs over the pen, its lit hatch in the hoarding */
-    for (var tz2 = -13.5; tz2 > -26; tz2 -= 2.4) { [-0.7, 0.7].forEach(function (d) { box(0.36, 0.04, 0.36, basic({ color: 0x1a1a1c }), -3.3 + d * 0.1, 0.46, tz2 + d); box(0.36, 0.42, 0.04, basic({ color: 0x1a1a1c }), -3.3 + d * 0.1, 0.68, tz2 + d * 1.25); }); }
+    /* 2026-11-27 overnight: bistro chairs, a round seat, four legs and a bent back, instead of two boxes */
+    (function () { var seats = [], legsL = [], backs = [], o2 = new THREE.Object3D(), chM = basic({ color: 0x1a1a1c, roughness: 0.45, metalness: 0.4 });
+      for (var tz2 = -13.5; tz2 > -26; tz2 -= 2.4) [-0.7, 0.7].forEach(function (d) { var cx = -3.3 + d * 0.1, cz = tz2 + d, face = d < 0 ? 0 : Math.PI; seats.push([cx, 0.46, cz, face]); [[0.13, 0.13], [-0.13, 0.13], [0.13, -0.13], [-0.13, -0.13]].forEach(function (l) { legsL.push([cx + l[0], 0.225, cz + l[1], 0]); }); backs.push([cx, 0.66, cz + (d < 0 ? -0.17 : 0.17), face]); });
+      function put(geo, list) { var m = new THREE.InstancedMesh(geo, chM, list.length); list.forEach(function (q, i) { o2.position.set(q[0], q[1], q[2]); o2.rotation.set(0, q[3], 0); o2.updateMatrix(); m.setMatrixAt(i, o2.matrix); }); m.userData.keepBox = true; m.castShadow = true; scene.add(m); }
+      put(new THREE.CylinderGeometry(0.19, 0.19, 0.035, 16), seats); put(new THREE.CylinderGeometry(0.012, 0.012, 0.45, 5), legsL);
+      var bk = new THREE.TorusGeometry(0.17, 0.016, 5, 14, Math.PI); put(bk, backs); }());
     [-15.5, -22].forEach(function (z) { cyl(0.03, 0.03, 2.4, basic({ color: 0x1a1a1c }), -2.7, 1.2, z); var par = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.5, 8), basic({ color: 0x2a1416 })); par.position.set(-2.7, 1.9, z); scene.add(par); });
     var bulbs = []; for (var bz2 = -12.4; bz2 > -27; bz2 -= 0.7) bulbs.push(-2.2 - Math.abs(Math.sin(bz2 * 0.9)) * 0.9, 2.5 - Math.abs(Math.sin(bz2 * 1.5)) * 0.25, bz2);
     var bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(bulbs, 3)); scene.add(new THREE.Points(bg, new THREE.PointsMaterial({ color: 0xffd9a0, size: 4, sizeAttenuation: false, fog: false })));

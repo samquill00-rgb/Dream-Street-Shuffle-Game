@@ -214,7 +214,8 @@ window.WW_buildWaterloo = function (kit) {
     /* the cafe's pen on the left: a patterned fence, tables behind it */
     var fence = tex(cv(256, 128, function (g, w, h) { g.fillStyle = '#16161a'; g.fillRect(0, 0, w, h); g.fillStyle = '#e2542c'; g.beginPath(); g.moveTo(0, h); g.lineTo(64, 20); g.lineTo(128, h); g.fill(); g.fillStyle = '#eceae2'; g.beginPath(); g.moveTo(128, h); g.lineTo(192, 20); g.lineTo(256, h); g.fill(); g.strokeStyle = '#eceae2'; g.lineWidth = 4; g.strokeRect(2, 2, w - 4, h - 4); }), true);
     plane(15, 1.05, basic({ map: rep(fence, 6, 1), side: THREE.DoubleSide }), -2.1, 0.55, -19.5, Math.PI / 2);
-    for (var tz = -13.5; tz > -26; tz -= 2.4) { box(0.7, 0.05, 0.7, basic({ color: 0x4a3626 }), -3.3, 0.76, tz); box(0.07, 0.75, 0.07, basic({ color: 0x1a1a1c }), -3.3, 0.38, tz); box(0.4, 0.45, 0.4, basic({ color: 0x1c1c1e }), -3.3, 0.22, tz + 0.85); }
+    var fenceIron = basic({ color: 0x1a1a1c, roughness: 0.5, metalness: 0.5 }); box(0.05, 0.05, 15.1, fenceIron, -2.1, 1.09, -19.5); box(0.04, 0.04, 15.1, fenceIron, -2.1, 0.03, -19.5); for (var fp = -12; fp >= -27; fp -= 2.5) { box(0.05, 1.12, 0.05, fenceIron, -2.1, 0.56, fp); box(0.4, 0.04, 0.12, fenceIron, -2.1, 0.02, fp); } /* 2026-11-27 overnight: the pen's panels in a frame, posts and feet; round cafe tables on a pedestal */
+    for (var tz = -13.5; tz > -26; tz -= 2.4) { cyl(0.36, 0.36, 0.04, basic({ color: 0x4a3626, roughness: 0.5 }), -3.3, 0.76, tz, null, 20); cyl(0.035, 0.035, 0.72, fenceIron, -3.3, 0.38, tz, null, 10); cyl(0.24, 0.26, 0.04, fenceIron, -3.3, 0.02, tz, null, 16); box(0.4, 0.45, 0.4, basic({ color: 0x1c1c1e }), -3.3, 0.22, tz + 0.85); }
     /* the far mouth: night, and a doorway lit purple */
     plane(40, 14, basic({ color: 0x0b0b0e }), 0, 7, Z1 - 16, 0); glow(-2.6, 2.4, Z1 - 12, 7, 0x9a4cff, 0.8); box(2.2, 3.2, 0.2, basic({ color: 0x5a2c9a }), -2.6, 1.6, Z1 - 12.5);
     /* ---------- 2026-11-27, detail ---------- */

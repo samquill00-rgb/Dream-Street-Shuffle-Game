@@ -277,7 +277,7 @@ window.WW_buildWaterloo = function (kit) {
       var slabs = new THREE.InstancedMesh(new THREE.BoxGeometry(34.6, 0.28, 46.6), slabM, 19); for (var fl = 0; fl < 19; fl++) { dum.position.set(29, 4.4 + fl * 3.5, -14); dum.updateMatrix(); slabs.setMatrixAt(fl, dum.matrix); } slabs.userData.keepBox = true; scene.add(slabs);
       var fins = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 66, 0.12), finM, 21); for (var fn = 0; fn < 21; fn++) { dum.position.set(11.75, 37.4, -36.5 + fn * 2.25); dum.updateMatrix(); fins.setMatrixAt(fn, dum.matrix); } fins.userData.keepBox = true; scene.add(fins);
       box(35, 1.6, 47, slabM, 29, 70.8, -14); box(33.4, 0.5, 45.4, finM, 29, 71.85, -14);
-      plane(22, 3.4, basic({ map: lobbyT, color: 0x9a8058, flat: true }), 11.82, 2.0, -14, -Math.PI / 2); for (var lm = 0; lm < 9; lm++) box(0.14, 3.6, 0.14, finM, 11.7, 2.0, -24.5 + lm * 2.6); box(0.6, 0.3, 22.4, finM, 11.6, 3.85, -14);
+      [-30, -18, -6, 6].forEach(function (lz, li) { plane(9, 3.4, basic({ map: lobbyT, color: [0x8a9cb0, 0xb09a68, 0x7aa0a0, 0xa08aa8][li], flat: true }), 11.8, 2.0, lz, -Math.PI / 2); }); for (var lm = 0; lm < 18; lm++) box(0.14, 3.6, 0.14, finM, 11.7, 2.0, -34.6 + lm * 2.65); box(0.6, 0.3, 46.4, finM, 11.6, 3.85, -14); /* the four lobbies that were built inside the block's base now stand in its glass */
       glow(10.6, 2.2, -14, 9, 0xffdca8, 0.25); pool(9.4, -14, 5, 20, 0xffdca8, 0.35); EXTRA.push({ x: 10.4, y: 2.4, z: -14, c: 0xffdca8, i: 0.5, d: 8 }); })();
     [[-70, -60, 24, 52], [-44, -120, 22, 64], [40, -130, 30, 80], [-100, -30, 26, 40], [-58, 10, 30, 36]].forEach(function (b) { var t = winTex.clone(); t.needsUpdate = true; t.repeat.set(b[2] / 9, b[3] / 9); box(b[2], b[3], b[2], basic({ map: t, fog: false, color: 0xc8c8c8 }), b[0], b[3] / 2, b[1]); });
     /* the station front: white stone, floodlit, the great arch lit from within */
@@ -334,7 +334,7 @@ window.WW_buildWaterloo = function (kit) {
     /* the lamps' light in the air and on the stones; the front's light spilled down the steps; the road's shine */
     [[-3.4, 4], [-3.4, -14], [-3.4, -32], [10.5, -4], [10.5, -24], [-3.4, -50]].forEach(function (p) { kit.cone(scene, p[0], 9.3, p[1], 9.3, 5.2, 0xffae3a, 0.12); pool(p[0] + 1.5, p[1], 11, 11, 0xffa030, 0.5); streak(p[0] - 5, p[1], 4, 16, 0xffa030, 0.4); });
     pool(ARCH_X, FACE_Z + 7, 22, 16, 0xffe6b0, 0.55); streak(-8.8, -22, 5, 80, 0xffb060, 0.14);
-    foot(11.95, -14, 46, -Math.PI / 2, 2.2);
+    foot(11.72, -14, 46, -Math.PI / 2, 1.2);
     /* bollards on the kerb, a stand of hire bikes, a lit way-finding post, bins */
     for (var bz3 = 10; bz3 > -56; bz3 -= 3.8) { cyl(0.07, 0.085, 1.0, iron2(), -3.7, 0.5, bz3); }
     for (var bk = 0; bk < 7; bk++) { var bx = 9.4, bzz = 2 - bk * 0.85; box(0.08, 0.55, 0.3, basic({ color: 0x2a2c30 }), bx, 0.28, bzz); var w1 = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.03, 5, 14), basic({ color: 0x0c0c0e })); w1.position.set(bx - 0.6, 0.34, bzz); scene.add(w1); var w2 = w1.clone(); w2.position.x = bx - 1.55; scene.add(w2); box(1.0, 0.05, 0.05, basic({ color: 0x8a1418 }), bx - 1.05, 0.68, bzz); }
@@ -355,7 +355,7 @@ window.WW_buildWaterloo = function (kit) {
     puddle(1.0, -6, 3.4, 2, 0xffae3a); puddle(6, -20, 3, 1.8, 0x40c8ff); puddle(-1.5, -36, 3.6, 2, 0xffae3a); puddle(4, -47, 4, 2.2, 0xffe6b0); puddle(-9, -12, 5, 2.4, 0xffae3a);
     bokeh(40, -140, -20, 4, 60, -160, -70); bokeh(20, 30, 120, 10, 70, -160, -80);
     /* the ground floor of the glass block: lit lobbies behind glass, a revolving door, planters */
-    [-30, -18, -6, 6].forEach(function (z, i) { plane(9, 3.6, new THREE.MeshBasicMaterial({ color: [0x4a5a6a, 0x6a5a3a, 0x3a5a5a, 0x5a4a5a][i] }), 11.97, 2.0, z, -Math.PI / 2); box(0.08, 3.8, 0.12, basic({ color: 0x101214 }), 11.9, 1.9, z - 4.6); glow(11.2, 2.4, z, 5, [0x9ac0ff, 0xffd090, 0x90ffe0, 0xe0a0ff][i], 0.16); });
+    [-30, -18, -6, 6].forEach(function (z, i) { box(0.08, 3.8, 0.12, basic({ color: 0x101214 }), 11.72, 1.9, z - 4.6); glow(11.2, 2.4, z, 5, [0x9ac0ff, 0xffd090, 0x90ffe0, 0xe0a0ff][i], 0.16); });
     [[10.9, -12], [10.9, -24], [10.9, 0]].forEach(function (q) { box(1.2, 0.6, 0.6, basic({ color: 0x2a2c30 }), q[0], 0.3, q[1]); for (var b = 0; b < 5; b++) { var lf = new THREE.Mesh(new THREE.SphereGeometry(0.28, 6, 5), basic({ color: 0x1c2a18 })); lf.position.set(q[0] - 0.4 + b * 0.2, 0.75 + rnd() * 0.2, q[1] + (rnd() - 0.5) * 0.3); scene.add(lf); } });
     /* the arch's lamps */ var LAMPS = []; [[-3.4, 4], [-3.4, -14], [-3.4, -32], [10.5, -4], [10.5, -24], [-3.4, -50], [-22, -44], [-22, -20], [10.5, -46]].forEach(function (p) { LAMPS.push({ x: p[0], y: 9.2, z: p[1], c: 0xffae3a, i: 2.4, d: 30 }); });
     LAMPS.push({ x: ARCH_X, y: 6, z: FACE_Z + 3, c: 0xffe2a0, i: 1.7, d: 34 }, { x: ARCH_X - 5.8, y: 4.9, z: FACE_Z + 1.8, c: 0xffe2a8, i: 1.3, d: 11 }, { x: ARCH_X + 5.8, y: 4.9, z: FACE_Z + 1.8, c: 0xffe2a8, i: 1.3, d: 11 }, { x: 6.5, y: 1.7, z: -27.4, c: 0xcfe0f4, i: 0.9, d: 6 }, { x: ARCH_X, y: 14, z: FACE_Z + 9, c: 0xffe6c0, i: 1.6, d: 40 });

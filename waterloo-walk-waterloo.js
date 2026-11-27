@@ -740,7 +740,9 @@ window.WW_buildWaterloo = function (kit) {
     var world = new THREE.Group(); scene.add(world);
     var conc = basic({ color: 0x6c6a64 });
     box(5.2, 0.3, 150, conc, HW + 0.25 + 2.6, -1.1, -45, world); plane(0.4, 150, basic({ color: 0xc9b23a }), HW + 1.0, -0.94, -45, 0, -Math.PI / 2, world);
-    for (var cz = 8; cz > -118; cz -= 12) { box(0.3, 6, 0.3, basic({ color: 0xa8a69c }), HW + 3.4, 2, cz, world); glow(HW + 2.4, 3.9, cz + 5, 3.6, 0xf4f6ff, 0.75, world); box(0.9, 0.1, 0.3, basic({ color: 0xffffff }), HW + 2.4, 4.1, cz + 5, world); }
+    plane(4.6, 150, basic({ map: rep(slabs, 3, 90), color: 0x8a8880 }), HW + 3.1, -0.945, -45, 0, -Math.PI / 2, world); plane(0.5, 150, basic({ color: 0x9a9480 }), HW + 1.5, -0.943, -45, 0, -Math.PI / 2, world); /* 2026-11-27 overnight: paving and a tactile strip on the platform outside, round columns */
+    var colM = basic({ color: 0xa8a69c });
+    for (var cz = 8; cz > -118; cz -= 12) { cyl(0.17, 0.17, 6, colM, HW + 3.4, 2, cz, world, 14); cyl(0.3, 0.3, 0.6, basic({ color: 0x3a3a3c }), HW + 3.4, -0.65, cz, world, 14); cyl(0.24, 0.17, 0.25, colM, HW + 3.4, 4.9, cz, world, 14); glow(HW + 2.4, 3.9, cz + 5, 3.6, 0xf4f6ff, 0.75, world); box(0.9, 0.1, 0.3, basic({ color: 0xffffff }), HW + 2.4, 4.1, cz + 5, world); }
     var side = trainSide();
     function wcar(x, z, tint) { return kit.car(world, x, -1.1, z, 19.9, { side: basic({ map: side, color: tint }), roof: basic({ color: 0x55585c }), end: basic({ color: 0x1a1b1e }), dark: basic({ color: 0x141416 }), cab: basic({ color: 0xe6c21c }), glass: basic({ color: 0x0b0d12 }) }); } /* 2026-11-27 overnight: shaped cars past the window too */
     for (var c = 0; c < 5; c++) wcar(HW + 8.6, 10 - c * 20.3 - 10, 0xffffff);

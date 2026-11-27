@@ -158,7 +158,7 @@ window.WW_buildWaterloo = function (kit) {
   /* 2026-11-27 overnight: a draped figure turned on a lathe (stone groups on the arch; no faces), and a road car as a side profile with its glass */
   function figure(h, mat, x, y, z, lean) {
     var P = [[0.62, 0], [0.66, 0.08], [0.56, 0.2], [0.5, 0.6], [0.44, 1.2], [0.38, 1.8], [0.31, 2.15], [0.4, 2.42], [0.37, 2.62], [0.17, 2.74], [0.14, 2.84], [0.18, 2.98], [0.16, 3.12], [0.05, 3.2], [0, 3.21]].map(function (q) { return new THREE.Vector2(q[0] * h / 3.2, q[1] * h / 3.2); });
-    var gp = new THREE.Group(), body = new THREE.Mesh(new THREE.LatheGeometry(P, 12), mat); gp.add(body);
+    var gp = new THREE.Group(), body = new THREE.Mesh(new THREE.LatheGeometry(P, 22), mat); gp.add(body);
     var arm = new THREE.Mesh(new THREE.CylinderGeometry(0.08 * h / 3.2, 0.12 * h / 3.2, h * 0.38, 7), mat); arm.position.set(0.36 * h / 3.2, h * 0.68, 0.1 * h / 3.2); arm.rotation.z = -0.5 - (lean || 0); gp.add(arm);
     var fold = new THREE.Mesh(new THREE.ConeGeometry(0.42 * h / 3.2, h * 0.5, 9, 1, true), mat); fold.position.set(-0.22 * h / 3.2, h * 0.3, 0.12 * h / 3.2); fold.rotation.z = 0.12; gp.add(fold);
     gp.position.set(x, y, z); gp.rotation.z = (lean || 0) * 0.3; scene.add(gp); return gp;
@@ -443,7 +443,7 @@ window.WW_buildWaterloo = function (kit) {
     var cDome = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), cIron); cDome.position.y = 0.85; clk.add(cDome); var cFin = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), gilt); cFin.position.y = 1.55; clk.add(cFin); var cDrop = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.6, 12), gilt); cDrop.position.y = -1.15; cDrop.rotation.x = Math.PI; clk.add(cDrop);
     [0.85, -0.85].forEach(function (yy) { var band = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.05, 6, 4), gilt); band.rotation.x = Math.PI / 2; band.rotation.z = Math.PI / 4; band.position.y = yy; clk.add(band); });
     clk.position.set(0, H - 7, -17); scene.add(clk);
-    var plin = basic({ color: 0x8a8478, roughness: 0.8 }), bronze = basic({ color: 0x5a4628, roughness: 0.42, metalness: 0.6 });
+    var plin = basic({ color: 0x8a8478, roughness: 0.8 }), bronze = basic({ color: 0x7a5c36, roughness: 0.48, metalness: 0.3 }); kit.wear && kit.wear(bronze, 1.3); /* 2026-11-27 overnight: with nothing to mirror, full metal drew it black; now the lamp shows its form */
     box(2.0, 0.24, 2.0, plin, -10, 0.12, -12); box(1.5, 1.0, 1.5, plin, -10, 0.74, -12); box(1.76, 0.16, 1.76, plin, -10, 1.32, -12); box(1.6, 0.06, 1.6, plin, -10, 1.43, -12);
     figure(2.5, bronze, -10, 1.46, -12, 0.15); EXTRA.push({ x: -10, y: 5.2, z: -10.5, c: 0xffe6c0, i: 0.6, d: 6 });
     /* ---------- 2026-11-27, detail ---------- */

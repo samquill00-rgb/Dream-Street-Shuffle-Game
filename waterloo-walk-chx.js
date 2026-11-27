@@ -180,7 +180,7 @@ window.WW_buildChx = function (kit) {
     box(0.5, 0.12, 3.6, basic({ color: 0xc8ccd0 }), SHOP_HW - 0.5, 2.36, -9.4);
     glow(SHOP_HW - 1.0, 1.4, -9.4, 5, 0xdff2ff, 0.15);
     /* the till by the far door */
-    box(1.0, 1.0, 2.6, basic({ color: 0x3a3f46 }), SHOP_HW - 0.6, 0.5, -14.2); box(1.06, 0.05, 2.66, basic({ color: 0x9aa0a6 }), SHOP_HW - 0.6, 1.02, -14.2);
+    box(0.9, 0.86, 2.5, basic({ color: 0x3a3f46 }), SHOP_HW - 0.6, 0.55, -14.2); box(0.8, 0.12, 2.4, basic({ color: 0x111215 }), SHOP_HW - 0.55, 0.06, -14.2); box(1.14, 0.05, 2.74, basic({ color: 0x9aa0a6, roughness: 0.35, metalness: 0.4 }), SHOP_HW - 0.62, 1.0, -14.2); for (var rb2 = 0; rb2 < 10; rb2++) box(0.02, 0.7, 0.05, basic({ color: 0x4a5058 }), SHOP_HW - 1.06, 0.55, -15.3 + rb2 * 0.25); /* 2026-11-27 overnight: the till's counter has a lip, a dark kick and a ribbed front */
     box(0.3, 0.32, 0.36, basic({ color: 0x16181c }), SHOP_HW - 0.6, 1.2, -14.4); plane(0.26, 0.2, basic({ color: 0x7fd6ff }), SHOP_HW - 0.76, 1.22, -14.4, -Math.PI / 2);
     /* a middle gondola, low, on the left of the way through */
     box(0.1, 1.35, 6.5, basic({ color: 0x9a9892 }), -1.55, 0.68, -8.5); box(0.82, 0.06, 6.52, basic({ color: 0x3a3c40 }), -1.55, 1.38, -8.5); box(0.82, 0.12, 6.52, basic({ color: 0x2a2c30 }), -1.55, 0.06, -8.5);
@@ -193,7 +193,7 @@ window.WW_buildChx = function (kit) {
   var people = [];
   (function () {
     var depth = HALL_Z0 - GATES_Z, zc = (HALL_Z0 + GATES_Z) / 2;
-    plane(HALL_HW * 2, depth + 70, basic({ map: rep(tile, 34, 52), color: 0xa9a59c }), 0, 0, zc - 35, 0, -Math.PI / 2);
+    plane(HALL_HW * 2, depth + 70, basic({ map: rep(tile, 34, 52), color: 0x908c84, roughness: 0.38 }), 0, 0, zc - 35, 0, -Math.PI / 2);
     /* the floor's shine under the roof lights */
     var shine = tex(cv(64, 256, function (g, w, h) { var gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,.22)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }));
     /* south wall: the row of shop fronts either side of ours */
@@ -216,7 +216,7 @@ window.WW_buildChx = function (kit) {
     box(0.5, 0.45, EXIT_W + 0.4, basic({ color: 0xcfc9b8 }), -HALL_HW + 0.1, 4.8, EXIT_Z);
     box(0.12, 0.6, 3.2, basic({ color: 0x0a2a5c }), -HALL_HW + 0.4, 5.6, EXIT_Z); /* the blue way-out board, left blank */
     plane(6, 5, basic({ color: 0x0a0a0c }), -HALL_HW - 3, 2.4, EXIT_Z, Math.PI / 2); /* the dark beyond the arch */
-    var bayStone = basic({ color: 0xa89f8c, roughness: 0.9 }), bayTex = tex(cv(128, 256, function (g, w, h) { g.fillStyle = '#16120e'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(120,104,84,.55)'; g.lineWidth = 3; for (var x = 0; x <= w; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (var y = 0; y <= h; y += 42) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } for (var i = 0; i < 6; i++) { g.fillStyle = 'rgba(255,200,130,' + (rnd() * 0.12) + ')'; g.fillRect(Math.floor(rnd() * 4) * 32 + 2, Math.floor(rnd() * 6) * 42 + 2, 28, 38); } }));
+    var bayStone = basic({ color: 0x7c7264, roughness: 0.9 }), bayTex = tex(cv(128, 256, function (g, w, h) { g.fillStyle = '#16120e'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(120,104,84,.55)'; g.lineWidth = 3; for (var x = 0; x <= w; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (var y = 0; y <= h; y += 42) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } for (var i = 0; i < 6; i++) { g.fillStyle = 'rgba(255,200,130,' + (rnd() * 0.12) + ')'; g.fillRect(Math.floor(rnd() * 4) * 32 + 2, Math.floor(rnd() * 6) * 42 + 2, 28, 38); } }));
     [-1, 1].forEach(function (sd) { for (var z = HALL_Z0 - 6; z > GATES_Z - 60; z -= 8) { if (sd < 0 && Math.abs(z - EXIT_Z) < 6) continue; plane(3.4, 6.2, basic({ map: bayTex, color: 0x9a8a78 }), sd * (HALL_HW - 0.03), 4.3, z, -sd * Math.PI / 2); var ix = sd * (HALL_HW - 0.12); box(0.28, 6.6, 0.4, bayStone, ix, 4.3, z - 1.9); box(0.28, 6.6, 0.4, bayStone, ix, 4.3, z + 1.9); box(0.32, 0.5, 4.3, bayStone, ix, 7.65, z); box(0.36, 0.22, 4.2, bayStone, ix, 1.1, z); } });
     /* the roof: white trusses, night glass, rows of lights */
     plane(HALL_HW * 2, depth + 70, basic({ color: 0x101216 }), 0, HALL_H + 1.4, zc - 35, 0, Math.PI / 2);
@@ -245,7 +245,7 @@ window.WW_buildChx = function (kit) {
     for (var p = 0; p < 6; p++) {
       var px = -25 + p * 10;
       box(1.5, 0.75, 0.1, basic({ color: 0x0a2a5c }), px, 3.55, GATES_Z + 0.4); /* platform plates, numberless */
-      box(4.2, 1.0, 62, basic({ color: 0x7c7a74 }), px, 0.5, GATES_Z - 36); box(4.3, 0.04, 62, basic({ color: 0xd9c23a }), px, 1.02, GATES_Z - 36);
+      box(4.2, 1.0, 62, basic({ color: 0x7c7a74 }), px, 0.5, GATES_Z - 36); box(4.3, 0.04, 62, basic({ color: 0x5e5c57, roughness: 0.75 }), px, 1.02, GATES_Z - 36); [-1, 1].forEach(function (sd) { box(0.14, 0.01, 62, basic({ color: 0xc9b23a }), px + sd * 1.7, 1.045, GATES_Z - 36); box(0.18, 0.08, 62, basic({ color: 0xc8c4b8, roughness: 0.6 }), px + sd * 2.1, 1.0, GATES_Z - 36); }); /* 2026-11-27 overnight: a grey deck with yellow lines and a pale coping, not a yellow slab */
       if (p % 2 === 0 || p === 3) {
         var tx = px + 4.9; /* 2026-11-27 overnight: shaped cars, a driving cab at the buffers */
         for (var tc = 0; tc < 3; tc++) kit.car(scene, tx, 0.93, GATES_Z - 9.6 - 9.7 - tc * 19.7, 19.4, { side: trainMat, roof: basic({ color: 0x55585c, roughness: 0.7 }), end: basic({ color: 0x1a1b1e }), dark: basic({ color: 0x141416 }), cab: basic({ color: 0xe6c21c, roughness: 0.5 }), glass: basic({ color: 0x0b0d12, roughness: 0.15, metalness: 0.3 }) }, tc === 0 ? { cab: 1 } : null);
@@ -253,8 +253,13 @@ window.WW_buildChx = function (kit) {
       }
     }
     /* a clock, and benches */
-    var clock = box(1.5, 1.5, 0.25, basic({ color: 0x15171b }), 0, 8.4, HALL_Z0 - 14); plane(1.2, 1.2, basic({ color: 0xf4f1e6 }), 0, 8.4, HALL_Z0 - 13.86, 0); plane(1.2, 1.2, basic({ color: 0xf4f1e6 }), 0, 8.4, HALL_Z0 - 14.14, Math.PI);
-    [[12, -26], [12, -34], [-9, -44], [22, -42]].forEach(function (q) { box(3.2, 0.45, 0.6, basic({ color: 0x6a4a2c }), q[0], 0.42, q[1]); box(3.2, 0.5, 0.08, basic({ color: 0x6a4a2c }), q[0], 0.8, q[1] + 0.3); });
+    /* 2026-11-27 overnight: a round two-faced clock with ticks, hands and a rim; slatted benches on iron ends */
+    var dialT = tex(cv(256, 256, function (g, w, h) { g.fillStyle = '#f4f1e6'; g.fillRect(0, 0, w, h); g.strokeStyle = '#16181c'; g.lineCap = 'round'; for (var i = 0; i < 60; i++) { var a = i / 60 * Math.PI * 2, r0 = i % 5 ? 108 : 90; g.lineWidth = i % 5 ? 2 : 8; g.beginPath(); g.moveTo(128 + Math.cos(a) * r0, 128 + Math.sin(a) * r0); g.lineTo(128 + Math.cos(a) * 118, 128 + Math.sin(a) * 118); g.stroke(); } g.lineWidth = 10; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 - 48, 128 + 34); g.stroke(); g.lineWidth = 5; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + 30, 128 - 92); g.stroke(); g.strokeStyle = '#c0281e'; g.lineWidth = 2; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + 100, 128 + 20); g.stroke(); }));
+    var clock = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.78, 0.26, 40), basic({ color: 0x15171b, roughness: 0.4, metalness: 0.5 })); clock.rotation.x = Math.PI / 2; clock.position.set(0, 8.4, HALL_Z0 - 14); scene.add(clock);
+    [0, Math.PI].forEach(function (ry) { var fc = new THREE.Mesh(new THREE.CircleGeometry(0.66, 40), basic({ map: dialT })); fc.rotation.y = ry; fc.position.set(0, 8.4, HALL_Z0 - 14 + (ry ? -0.135 : 0.135)); scene.add(fc); var rim = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.05, 8, 40), basic({ color: 0x9aa0a6, roughness: 0.3, metalness: 0.8 })); rim.position.copy(fc.position); scene.add(rim); });
+    box(0.05, 1.0, 0.05, basic({ color: 0x2a2c30 }), 0, 9.3, HALL_Z0 - 14);
+    var slatW = basic({ color: 0x6a4428, roughness: 0.7 }), bIron = basic({ color: 0x1e2024, roughness: 0.5, metalness: 0.5 });
+    [[12, -26], [12, -34], [-9, -44], [22, -42]].forEach(function (q) { for (var k = 0; k < 4; k++) box(3.2, 0.05, 0.12, slatW, q[0], 0.45, q[1] - 0.22 + k * 0.15); for (var k2 = 0; k2 < 3; k2++) { var bs = box(3.2, 0.11, 0.04, slatW, q[0], 0.62 + k2 * 0.15, q[1] + 0.32 + k2 * 0.03); bs.rotation.x = -0.18; } [-1.4, 0, 1.4].forEach(function (ex) { box(0.06, 0.42, 0.06, bIron, q[0] + ex, 0.21, q[1] - 0.24); box(0.06, 0.92, 0.06, bIron, q[0] + ex, 0.46, q[1] + 0.28); box(0.06, 0.05, 0.6, bIron, q[0] + ex, 0.41, q[1] + 0.02); }); });
 
     /* the crowd */
     for (var i = 0; i < 46; i++) {

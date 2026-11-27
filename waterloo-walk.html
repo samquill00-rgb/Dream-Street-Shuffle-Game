@@ -59,7 +59,7 @@
 <script>
 /* The page and its stage files must be one matched set: a new page with an older cached stage file fails at load and leaves the
    screen black. On a local server every load fetches them afresh; anywhere else they carry the page's version. */
-var WW_VERSION = '16';
+var WW_VERSION = '17';
 (function () {
   var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === 'file:', q = '?v=' + WW_VERSION + (local ? '-' + Date.now() : '');
   ['waterloo-walk-data.js', 'waterloo-walk-alley.js', 'waterloo-walk-chx.js', 'waterloo-walk-waterloo.js'].forEach(function (f) { document.write('<script src="' + f + q + '"><\/script>'); });
@@ -198,6 +198,74 @@ window.addEventListener('error', function (e) { WW_fail((e.message || 'a script 
       }
     });
   };
+  /* 2026-11-27 overnight: a railway car's body as a shape (shared by Charing Cross and the Waterloo stages). The section has a skirt, a side that
+     swells a little and draws in, a cantrail and a rounded roof, swept along the car; mats.side takes the side picture laid as on the old box.
+     o.cab (1 or -1) puts a driving cab on that end: yellow nose, raked dark windscreen, a buffer beam. */
+  var CAR_HALF = [[1.20, 0.08], [1.26, 0.40], [1.40, 0.55], [1.43, 1.0], [1.43, 1.65], [1.41, 2.05], [1.35, 2.32], [1.20, 2.55], [0.92, 2.70], [0.48, 2.79], [0, 2.82]], carGeo = {}, carEndGeo = null;
+  function carProfile() { return CAR_HALF.concat(CAR_HALF.slice(0, -1).reverse().map(function (q) { return [-q[0], q[1]]; })); }
+  function carBody(len) {
+    if (carGeo[len]) return carGeo[len];
+    var P = carProfile(), z0 = -len / 2, z1 = len / 2, side = { p: [], n: [], u: [] }, roof = { p: [], n: [], u: [] }, g = new THREE.BufferGeometry();
+    function nrm(i) { var a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dy / l, -dx / l]; }
+    for (var i = 0; i < P.length - 1; i++) {
+      var a = P[i], b = P[i + 1], na = nrm(i), nb = nrm(i + 1), T = (a[1] >= 2.3 && b[1] >= 2.3) ? roof : side, va = (a[1] - 0.075) / 2.75, vb = (b[1] - 0.075) / 2.75;
+      T.p.push(a[0], a[1], z0, b[0], b[1], z0, b[0], b[1], z1, a[0], a[1], z0, b[0], b[1], z1, a[0], a[1], z1);
+      [na, nb, nb, na, nb, na].forEach(function (n) { T.n.push(n[0], n[1], 0); }); T.u.push(0, va, 0, vb, 1, vb, 0, va, 1, vb, 1, va);
+    }
+    var ns = side.p.length / 3;
+    g.setAttribute('position', new THREE.Float32BufferAttribute(side.p.concat(roof.p), 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(side.n.concat(roof.n), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(side.u.concat(roof.u), 2));
+    g.addGroup(0, ns, 0); g.addGroup(ns, roof.p.length / 3, 1); g.userData.shared = true; return (carGeo[len] = g);
+  }
+  function shapeOf(P) { var sh = new THREE.Shape(); sh.moveTo(P[0][0], P[0][1]); P.slice(1).forEach(function (q) { sh.lineTo(q[0], q[1]); }); sh.closePath(); return sh; }
+  KIT.car = function (parent, x, y, z, len, mats, o) {
+    o = o || {}; var grp = new THREE.Group(); grp.position.set(x, y, z); parent.add(grp);
+    mats.side.side = THREE.DoubleSide; mats.roof.side = THREE.DoubleSide;
+    grp.add(new THREE.Mesh(carBody(len), [mats.side, mats.roof]));
+    if (!carEndGeo) { carEndGeo = new THREE.ShapeGeometry(shapeOf(carProfile())); carEndGeo.userData.shared = true; }
+    [-1, 1].forEach(function (e) { if (o.cab === e) return; var c = new THREE.Mesh(carEndGeo, mats.end); c.position.z = e * len / 2; c.rotation.y = e > 0 ? 0 : Math.PI; grp.add(c); });
+    var bog = new THREE.BoxGeometry(2.3, 0.5, 2.8), wh = new THREE.CylinderGeometry(0.42, 0.42, 0.12, 14);
+    [-1, 1].forEach(function (e) { var b = new THREE.Mesh(bog, mats.dark); b.position.set(0, -0.22, e * (len / 2 - 3.2)); grp.add(b); [-1, 1].forEach(function (w) { var m = new THREE.Mesh(wh, mats.dark); m.rotation.z = Math.PI / 2; m.position.set(0, -0.3, e * (len / 2 - 3.2) + w * 0.95); grp.add(m); }); });
+    if (o.cab) {
+      var e = o.cab, zf = e * len / 2, nose = new THREE.Group(); nose.position.z = zf; if (e < 0) nose.rotation.y = Math.PI; grp.add(nose);
+      var low = carProfile().filter(function (q) { return q[1] <= 1.6; }), lowSh = [[low[0][0], 0.08]].concat(low).concat([[low[low.length - 1][0], 1.6]]);
+      lowSh = [[1.20, 0.08], [1.26, 0.40], [1.40, 0.55], [1.43, 1.0], [1.43, 1.6], [-1.43, 1.6], [-1.43, 1.0], [-1.40, 0.55], [-1.26, 0.40], [-1.20, 0.08]];
+      var ng = new THREE.ExtrudeGeometry(shapeOf(lowSh), { depth: 0.5, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.08, bevelSegments: 3, curveSegments: 1 }); var nm = new THREE.Mesh(ng, mats.cab); nm.position.z = -0.12; nose.add(nm);
+      var up = [[1.43, 1.6], [1.38, 2.2], [1.25, 2.5], [0.9, 2.68], [0, 2.75], [-0.9, 2.68], [-1.25, 2.5], [-1.38, 2.2], [-1.43, 1.6]];
+      var ug = new THREE.ExtrudeGeometry(shapeOf(up), { depth: 0.3, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 2, curveSegments: 1 }), um = new THREE.Mesh(ug, mats.roof); um.position.z = -0.12; nose.add(um);
+      var ws = [[1.2, 1.72], [1.12, 2.3], [0.8, 2.5], [-0.8, 2.5], [-1.12, 2.3], [-1.2, 1.72]], wg = new THREE.ExtrudeGeometry(shapeOf(ws), { depth: 0.04, bevelEnabled: false }), wm = new THREE.Mesh(wg, mats.glass); wm.position.z = 0.2; wm.rotation.x = -0.12; nose.add(wm);
+      var beam = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.4, 0.3), mats.dark); beam.position.set(0, 0.0, 0.4); nose.add(beam);
+      var coup = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.5), mats.dark); coup.position.set(0, 0.1, 0.6); nose.add(coup);
+      [-1, 1].forEach(function (sd) { var l = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 12), new THREE.MeshBasicMaterial({ color: 0xfff6dc })); l.rotation.x = Math.PI / 2; l.position.set(sd * 0.85, 1.0, 0.52); nose.add(l); var t = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 10), new THREE.MeshBasicMaterial({ color: 0xff2a1a })); t.rotation.x = Math.PI / 2; t.position.set(sd * 1.1, 1.0, 0.5); nose.add(t); });
+    }
+    return grp;
+  };
+  /* 2026-11-27 overnight: a Warren girder in the round (it was a lattice painted on a plane). spans: [{ a: [x,y,z], b: [x,y,z], h: depth, n: panels, t: section }];
+     the top chord runs a to b, the bottom chord h below, diagonals and posts between; every member is one instance of a single box. */
+  KIT.truss = function (sc, spans, mat) {
+    var L = [];
+    spans.forEach(function (S) {
+      var A = new THREE.Vector3().fromArray(S.a), B = new THREE.Vector3().fromArray(S.b), d = B.clone().sub(A), n = S.n, tt = S.t || 0.12, dn = new THREE.Vector3(0, -S.h, 0);
+      function top(i) { return A.clone().addScaledVector(d, i / n); } function bot(i) { return top(i).add(dn); }
+      L.push([top(0), top(n), tt * 1.3], [bot(0), bot(n), tt * 1.3]);
+      for (var i = 0; i < n; i++) { L.push(i % 2 ? [top(i), bot(i + 1), tt * 0.7] : [bot(i), top(i + 1), tt * 0.7]); if (i % 2 === 0) L.push([top(i), bot(i), tt * 0.55]); }
+      L.push([top(n), bot(n), tt * 0.55]);
+    });
+    var m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, L.length), o = new THREE.Object3D();
+    L.forEach(function (q, i) { o.position.copy(q[0]).add(q[1]).multiplyScalar(0.5); o.scale.set(q[2], q[2], q[0].distanceTo(q[1])); o.lookAt(q[1]); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
+    m.userData.keepBox = true; sc.add(m); return m;
+  };
+  /* 2026-11-27 overnight: a ticket gate line, instanced. Each gate is a cabinet with a rounded top, a reader, a lamp (mostly green), and a pair of glass paddles. */
+  KIT.gateLine = function (sc, x0, x1, z, step) {
+    var sh = new THREE.Shape(); sh.moveTo(-0.75, 0); sh.lineTo(0.75, 0); sh.lineTo(0.75, 0.95); sh.quadraticCurveTo(0.75, 1.1, 0.55, 1.1); sh.lineTo(-0.55, 1.1); sh.quadraticCurveTo(-0.75, 1.1, -0.75, 0.9); sh.closePath();
+    var cab = new THREE.ExtrudeGeometry(sh, { depth: 0.24, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.03, bevelSegments: 2, curveSegments: 6 }); cab.translate(0, 0, -0.12); cab.rotateY(Math.PI / 2);
+    var xs = []; for (var x = x0; x <= x1 + 1e-6; x += step) xs.push(x);
+    function inst(geo, mat, list) { var m = new THREE.InstancedMesh(geo, mat, list.length), o = new THREE.Object3D(), c = new THREE.Color(); list.forEach(function (q, i) { o.position.set(q[0], q[1], q[2]); o.rotation.set(0, q[3] || 0, 0); o.scale.set(1, 1, 1); o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (q[4] != null) m.setColorAt(i, c.setHex(q[4])); }); m.userData.keepBox = true; sc.add(m); return m; }
+    inst(cab, new THREE.MeshStandardMaterial({ color: 0x9a9fa6, roughness: 0.35, metalness: 0.45 }), xs.map(function (x) { return [x, 0, z]; }));
+    inst(new THREE.BoxGeometry(0.3, 0.05, 0.36), new THREE.MeshBasicMaterial({ color: 0xffffff }), xs.map(function (x) { return [x, 1.1, z + 0.5, 0, rnd() < 0.8 ? 0x35d06a : 0xe8452c]; }));
+    inst(new THREE.BoxGeometry(0.22, 0.02, 0.22), new THREE.MeshStandardMaterial({ color: 0x1a1c20, roughness: 0.4 }), xs.map(function (x) { return [x, 1.12, z + 0.1]; }));
+    var pads = []; xs.slice(0, -1).forEach(function (x) { pads.push([x + 0.47, 0.72, z + 0.012, 0.06], [x + 0.47, 0.72, z - 0.012, -0.06]); });
+    inst(new THREE.BoxGeometry(0.55, 0.62, 0.025), new THREE.MeshBasicMaterial({ color: 0x7fa8bc, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }), pads);
+  };
   KIT.figure = function (o) {
     o = o || {}; var dim = o.dim == null ? 1 : o.dim, tint = new THREE.Color(o.tint || 0xffffff);
     function mat(hex, k) { return new THREE.MeshStandardMaterial({ color: new THREE.Color(hex).multiplyScalar(Math.min(1.6, dim * 1.5) * (k || 1)).multiply(tint), roughness: 0.9, metalness: 0 }); }
@@ -205,7 +273,7 @@ window.addEventListener('error', function (e) { WW_fail((e.message || 'a script 
     var g = new THREE.Group(), body = new THREE.Group(); g.add(body);
     var coat = mat(pick(COATS)), trou = mat(rnd() < 0.75 ? 0x0e1014 : 0x262c36), skin = mat(pick(SKINS), 0.85), dark = mat(0x08080a);
     var longCoat = rnd() < 0.45, broad = 0.92 + rnd() * 0.2, phone = rnd() < 0.14, pack = rnd() < 0.3, hat = rnd() < 0.3;
-    var legG = new THREE.BoxGeometry(0.15, 0.86, 0.13); legG.translate(0, -0.43, 0);
+    var legG = new THREE.CylinderGeometry(0.075, 0.058, 0.86, 9); legG.scale(1, 1, 0.9); legG.translate(0, -0.43, 0); /* 2026-11-27 overnight: tapered trouser legs, not boxes */
     var l1 = mesh(legG, trou, 0, 0.86, -0.085, body), l2 = mesh(legG, trou, 0, 0.86, 0.085, body);
     var footG = new THREE.BoxGeometry(0.25, 0.07, 0.11); mesh(footG, dark, 0.05, -0.83, 0, l1); mesh(footG, dark, 0.05, -0.83, 0, l2);
     var torso = mesh(new THREE.CylinderGeometry(0.185, 0.2, 0.64, 10), coat, 0, 1.17, 0, body); torso.scale.set(0.62, 1, broad);

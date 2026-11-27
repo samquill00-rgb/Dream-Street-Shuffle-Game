@@ -150,29 +150,6 @@ window.WW_buildWaterloo = function (kit) {
 
   /* 2026-11-27 overnight: a car's body as a shape, not a box. The section has a skirt, a side that swells a little and draws in, a cantrail and a
      rounded roof; it is swept along the car. Group 0 (skirt and side) takes the trainSide picture laid as on the old box; group 1 is the roof. */
-  var CAR_HALF = [[1.20, 0.08], [1.26, 0.40], [1.40, 0.55], [1.43, 1.0], [1.43, 1.65], [1.41, 2.05], [1.35, 2.32], [1.20, 2.55], [0.92, 2.70], [0.48, 2.79], [0, 2.82]];
-  var carGeoCache = {};
-  function carBody(len) {
-    if (carGeoCache[len]) return carGeoCache[len];
-    var P = CAR_HALF.slice(), L = CAR_HALF.slice(0, -1).reverse().map(function (q) { return [-q[0], q[1]]; }); P = P.concat(L);
-    var pos = [], nor = [], uv = [], g = new THREE.BufferGeometry(), z0 = -len / 2, z1 = len / 2, side = [], roof = [];
-    function nrm(i) { var a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dy / l, -dx / l]; }
-    for (var i = 0; i < P.length - 1; i++) {
-      var a = P[i], b = P[i + 1], na = nrm(i), nb = nrm(i + 1), isRoof = a[1] >= 2.3 && b[1] >= 2.3;
-      var va = (a[1] - 0.075) / 2.75, vb = (b[1] - 0.075) / 2.75, base = pos.length / 3;
-      pos.push(a[0], a[1], z0, b[0], b[1], z0, b[0], b[1], z1, a[0], a[1], z0, b[0], b[1], z1, a[0], a[1], z1);
-      [na, nb, nb, na, nb, na].forEach(function (n) { nor.push(n[0], n[1], 0); });
-      uv.push(0, va, 0, vb, 1, vb, 0, va, 1, vb, 1, va);
-      (isRoof ? roof : side).push(base);
-    }
-    /* the section's normals point out if the profile runs anticlockwise; flip them if the sweep came out inside-out */
-    var tri = []; var allPos = pos.slice(), allNor = nor.slice(), allUv = uv.slice(); pos = []; nor = []; uv = [];
-    function take(list) { list.forEach(function (bi) { for (var k = 0; k < 6; k++) { var j = bi + k; pos.push(allPos[j * 3], allPos[j * 3 + 1], allPos[j * 3 + 2]); nor.push(allNor[j * 3], allNor[j * 3 + 1], allNor[j * 3 + 2]); uv.push(allUv[j * 2], allUv[j * 2 + 1]); } }); }
-    take(side); var nSide = pos.length / 3; take(roof);
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    g.addGroup(0, nSide, 0); g.addGroup(nSide, pos.length / 3 - nSide, 1); g.userData.shared = true;
-    return (carGeoCache[len] = g);
-  }
   /* 2026-11-27 overnight: a draped figure turned on a lathe (stone groups on the arch; no faces), and a road car as a side profile with its glass */
   function figure(h, mat, x, y, z, lean) {
     var P = [[0.62, 0], [0.66, 0.08], [0.56, 0.2], [0.5, 0.6], [0.44, 1.2], [0.38, 1.8], [0.31, 2.15], [0.4, 2.42], [0.37, 2.62], [0.17, 2.74], [0.14, 2.84], [0.18, 2.98], [0.16, 3.12], [0.05, 3.2], [0, 3.21]].map(function (q) { return new THREE.Vector2(q[0] * h / 3.2, q[1] * h / 3.2); });
@@ -190,15 +167,7 @@ window.WW_buildWaterloo = function (kit) {
     var gl = new THREE.Mesh(ex(G, 1.84, 0), basic({ color: 0x0b0d12, roughness: 0.12, metalness: 0.4 })); parent.add(gl);
     return b;
   }
-  function carEnd() { var sh = new THREE.Shape(); var P = CAR_HALF.concat(CAR_HALF.slice(0, -1).reverse().map(function (q) { return [-q[0], q[1]]; })); sh.moveTo(P[0][0], P[0][1]); P.slice(1).forEach(function (q) { sh.lineTo(q[0], q[1]); }); sh.closePath(); return new THREE.ShapeGeometry(sh); }
-  /* a car at (x, z): its body, its two ends, and its bogies below the platform's edge */
-  function car(x, z, len, sideMat, roofMat, endMat, parent) {
-    var grp = new THREE.Group(); grp.position.set(x, 0, z); (parent || scene).add(grp);
-    var m = new THREE.Mesh(carBody(len), [sideMat, roofMat]); m.material.forEach(function (q) { q.side = THREE.DoubleSide; }); grp.add(m);
-    var eg = carEnd(); [-1, 1].forEach(function (e) { var c = new THREE.Mesh(eg, endMat); c.position.z = e * len / 2; c.rotation.y = e > 0 ? 0 : Math.PI; grp.add(c); });
-    var dark = basic({ color: 0x141416 }); [-1, 1].forEach(function (e) { box(2.3, 0.5, 2.8, dark, 0, -0.22, e * (len / 2 - 3.2), grp); [-1, 1].forEach(function (w) { cyl(0.42, 0.42, 0.12, dark, 0, -0.3, e * (len / 2 - 3.2) + w * 0.95, grp, 14).rotation.z = Math.PI / 2; }); });
-    return grp;
-  }
+  function car(x, z, len, sideMat, roofMat, endMat, parent, o) { return kit.car(parent || scene, x, 0, z, len, { side: sideMat, roof: roofMat, end: endMat, dark: basic({ color: 0x141416 }), cab: basic({ color: 0xe6c21c }), glass: basic({ color: 0x0b0d12, roughness: 0.15, metalness: 0.3 }) }, o); }
 
   /* ================= the tunnel under the railway (IMG_2591) ================= */
   function buildTunnel() {
@@ -400,11 +369,13 @@ window.WW_buildWaterloo = function (kit) {
     /* the roof: ridge and furrow glass on deep lattice girders, white floods beneath */
     var glazing = tex(cv(128, 128, function (g, w, h) { g.fillStyle = '#0d1014'; g.fillRect(0, 0, w, h); g.strokeStyle = '#8f9498'; g.lineWidth = 2; for (var i = 0; i <= w; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); } g.lineWidth = 5; g.beginPath(); g.moveTo(0, 2); g.lineTo(w, 2); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke(); }), true);
     plane(HW * 2, depth + 80, basic({ map: rep(glazing, 40, 30) }), 0, H + 2, zc - 40, 0, Math.PI / 2);
+    var spansW = [];
     for (var x = -HW + 4; x < HW; x += 8) {
-      plane(depth + 80, 2.6, basic({ map: rep(lattice, 20, 1), transparent: true, alphaTest: 0.3, side: THREE.DoubleSide }), x, H + 0.4, zc - 40, Math.PI / 2);
+      spansW.push({ a: [x, H + 1.7, zc - 40 + (depth + 80) / 2], b: [x, H + 1.7, zc - 40 - (depth + 80) / 2], h: 2.6, n: Math.round((depth + 80) / 2.2), t: 0.14 });
       for (var z = Z0 - 6; z > Z1 + 2; z -= 10) { box(0.6, 0.12, 1.2, basic({ color: 0xffffff }), x + 4, H - 1.2, z); glow(x + 4, H - 1.5, z, 6, 0xf2f6ff, 0.6); var s = plane(4, 8, basic({ map: shine, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), x + 4, 0.02, z, 0, -Math.PI / 2); s.renderOrder = 1; }
     }
-    for (var z2 = Z0 - 8; z2 > Z1 - 76; z2 -= 12) plane(HW * 2, 1.8, basic({ map: rep(lattice, 28, 1), transparent: true, alphaTest: 0.3, side: THREE.DoubleSide }), 0, H - 0.2, z2, 0);
+    for (var z2 = Z0 - 8; z2 > Z1 - 76; z2 -= 12) spansW.push({ a: [-HW, H + 0.7, z2], b: [HW, H + 0.7, z2], h: 1.8, n: Math.round(HW * 2 / 1.6), t: 0.11 });
+    kit.truss(scene, spansW, basic({ color: 0xd0d2d0, roughness: 0.5, metalness: 0.3 })); /* 2026-11-27 overnight: girders in the round */
     /* behind you: the stone wall, shops at floor level, a balcony of more above */
     var stoneT = tex(cv(128, 128, function (g, w, h) { g.fillStyle = '#b5ad9a'; g.fillRect(0, 0, w, h); g.fillStyle = '#c6bfac'; for (var r = 0; r < 4; r++) for (var c = 0; c < 2; c++) g.fillRect(((c * 64 + (r % 2) * 32) % w) + 1, r * 32 + 1, 62, 30); }), true);
     plane(HW * 2, H + 2, basic({ map: rep(stoneT, 40, 6) }), 0, (H + 2) / 2, Z0, Math.PI);
@@ -414,7 +385,7 @@ window.WW_buildWaterloo = function (kit) {
     plane(9, 5, basic({ color: 0x08080a }), -30, 2.5, Z0 - 0.04, Math.PI); /* the way in from the arch */
     [-HW, HW].forEach(function (wx) { plane(depth + 80, H + 2, basic({ map: rep(stoneT, 36, 6), color: 0xd0d0d0 }), wx, (H + 2) / 2, zc - 40, wx < 0 ? Math.PI / 2 : -Math.PI / 2); });
     /* the gate line and the boards over it; platforms and trains beyond */
-    for (var gx = -HW + 4; gx <= HW - 4; gx += 1.5) { box(0.34, 1.05, 1.5, basic({ color: 0x8f949a }), gx, 0.52, Z1); box(0.36, 0.06, 0.5, basic({ color: rnd() < 0.8 ? 0x35d06a : 0xe8452c }), gx, 1.08, Z1 + 0.45); }
+    kit.gateLine(scene, -HW + 4, HW - 4, Z1, 1.5); /* 2026-11-27 overnight: shaped gates with paddles */
     [-36, 0, 36].forEach(function (bx) { plane(32, 3.4, basic({ map: boardTex(8) }), bx, 6.1, Z1 + 1.3, 0); box(32.4, 3.7, 0.3, basic({ color: 0x15171b }), bx, 6.1, Z1 + 1.1); });
     var plate3 = tex(cv(128, 64, function (g, w, h) { g.fillStyle = '#0a2a5c'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffffff'; g.font = 'bold 46px Helvetica, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('3', w / 2, h / 2 + 2); }));
     for (var p = 0; p < 11; p++) {
@@ -422,7 +393,7 @@ window.WW_buildWaterloo = function (kit) {
       box(1.6, 0.8, 0.1, basic(Math.abs(px - GATE_X) < 5 ? { map: plate3 } : { color: 0x0a2a5c }), Math.abs(px - GATE_X) < 5 ? GATE_X : px, 3.7, Z1 + 0.4);
       box(0.4, H + 1, 0.4, basic({ color: 0xc9ccc8 }), px + 5, (H + 1) / 2, Z1 - 1.2);
       box(4.4, 1.0, 70, basic({ color: 0x7c7a74 }), px, 0.5, Z1 - 40);
-      if (p % 2 === 0) { var tx = px + 5; var ts = trainSide(); ts.rotation = 0; box(2.8, 2.7, 60, [basic({ map: rep(ts, 3, 1) }), basic({ map: rep(ts, 3, 1) }), basic({ color: 0x9a9c9e }), basic({ color: 0x111111 }), basic({ color: 0xc9ccce }), basic({ color: 0xc9ccce })], tx, 2.35, Z1 - 40); box(2.5, 1.2, 0.1, basic({ color: 0xe6c21c }), tx, 1.7, Z1 - 9.95); glow(tx - 0.8, 1.5, Z1 - 9.8, 1.6, 0xffffff, 0.9); glow(tx + 0.8, 1.5, Z1 - 9.8, 1.6, 0xffffff, 0.9); }
+      if (p % 2 === 0) { var tx = px + 5; var ts = trainSide(), tsm = basic({ map: ts, roughness: 0.42, metalness: 0.12 }); for (var tc = 0; tc < 3; tc++) kit.car(scene, tx, 0.93, Z1 - 10.6 - 9.85 - tc * 19.9, 19.7, { side: tsm, roof: basic({ color: 0x55585c, roughness: 0.7 }), end: basic({ color: 0x1a1b1e }), dark: basic({ color: 0x141416 }), cab: basic({ color: 0xe6c21c, roughness: 0.5 }), glass: basic({ color: 0x0b0d12, roughness: 0.15, metalness: 0.3 }) }, tc === 0 ? { cab: 1 } : null); glow(tx - 0.85, 1.93, Z1 - 9.95, 1.6, 0xffffff, 0.9); glow(tx + 0.85, 1.93, Z1 - 9.95, 1.6, 0xffffff, 0.9); /* 2026-11-27 overnight: shaped cars */ }
     }
     /* way-finding posts, benches, the hanging clock, a bronze on a plinth */
     [[-18, -12], [6, -9], [24, -20], [-36, -22], [40, -10]].forEach(function (q) { box(1.1, 3.5, 0.24, basic({ color: 0xf2f2ee }), q[0], 1.75, q[1]); box(1.12, 0.5, 0.26, basic({ color: 0x5a2c8a }), q[0], 3.3, q[1]); box(0.8, 1.2, 0.27, basic({ color: 0x2a6fd0 }), q[0], 1.6, q[1]); });
@@ -492,7 +463,7 @@ window.WW_buildWaterloo = function (kit) {
     var canopy = tex(kit.soiled(cv(256, 256, function (g, w, h) { g.fillStyle = '#1c2230'; g.fillRect(0, 0, w, h); for (var y = 0; y < h; y += 64) { var gr = g.createLinearGradient(0, y, 0, y + 64); gr.addColorStop(0, '#2c3444'); gr.addColorStop(0.5, '#141a24'); gr.addColorStop(1, '#262e3c'); g.fillStyle = gr; g.fillRect(0, y, w, 64); } g.fillStyle = '#3a3c40'; for (var x = 0; x < w; x += 32) g.fillRect(x, 0, 3, h); for (var y2 = 0; y2 < h; y2 += 64) { g.fillRect(0, y2, w, 6); g.fillRect(0, y2 + 31, w, 2); } }), 'soot', 0.7), true);
     [-1, 1].forEach(function (sd) { for (var rz = 0; rz < 3; rz++) { var cp = plane(10, 130, basic({ map: rep(canopy, 4, 52), color: 0x9098a8, roughness: 0.62, metalness: 0.0, side: THREE.DoubleSide }), 0.6 + sd * 2.4 + (rz - 1) * 9.8, 9.0, -50, 0, Math.PI / 2); cp.rotation.y = sd * 0.32; } });
     for (var rb = -12; rb <= 14; rb += 4.9) box(0.12, 0.22, 130, basic({ color: 0x2e3034 }), rb, 8.0, -50);
-    for (var tz = 0; tz > -110; tz -= 6) plane(26, 1.5, basic({ map: rep(lattice, 9, 1), transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, color: 0x9a9c98 }), 2, 6.5, tz, 0);
+    var spansP = []; for (var tz = 0; tz > -110; tz -= 6) spansP.push({ a: [-11, 7.25, tz], b: [15, 7.25, tz], h: 1.5, n: 18, t: 0.1 }); kit.truss(scene, spansP, basic({ color: 0x9a9c98, roughness: 0.55, metalness: 0.3 })); /* 2026-11-27 overnight: girders in the round */
     for (var cz = -4; cz > -100; cz -= 12) { box(0.3, 7, 0.3, basic({ color: 0xa8a69c }), PW - 1.5, 3.5, cz); box(0.5, 1.2, 0.5, basic({ color: 0x5a5c60 }), PW - 1.5, 0.6, cz); box(0.9, 0.12, 0.3, basic({ color: 0xffffff }), 0.6, 5.6, cz + 5); glow(0.6, 5.4, cz + 5, 4.5, 0xf4f6ff, 0.7); }
     var ind = tex(cv(256, 256, function (g, w, h) { g.fillStyle = '#08090b'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffb030'; g.fillRect(14, 16, 70, 22); g.fillRect(160, 16, 80, 22); for (var r = 0; r < 7; r++) { var x = 14; while (x < 230) { var bw = 10 + rnd() * 40; if (rnd() < 0.8) g.fillRect(x, 56 + r * 26, Math.min(bw, 240 - x), 13); x += bw + 8; } } }));
     box(1.3, 1.3, 0.2, basic({ color: 0x111214 }), 1.4, 4.4, -9); plane(1.2, 1.2, basic({ map: ind }), 1.4, 4.4, -8.89, 0); box(0.05, 2.4, 0.05, basic({ color: 0x2a2c30 }), 1.4, 6.2, -9);

@@ -728,9 +728,13 @@ window.WW_buildWaterloo = function (kit) {
     plane(0.2, 0.28, basic({ map: card }), HW - 0.006, 1.42, -2.0, -Math.PI / 2);
     /* people in the seats ahead: a head and shoulders over the shell */
     var COATC = [0x4a1f3a, 0x1b2233, 0x23201d, 0x2a3a34, 0x6a5a48, 0x15161a], SK = [0x7a5c48, 0x94765e, 0x5a3e30];
+    var hairG = new THREE.SphereGeometry(0.108, 14, 9, 0, Math.PI * 2, 0, Math.PI * 0.62), earG = new THREE.SphereGeometry(0.022, 6, 5); earG.scale(0.5, 1.3, 1);
+    var hairT = tex(cv(128, 64, function (g, w, h) { g.fillStyle = '#9a9a9a'; g.fillRect(0, 0, w, h); for (var k = 0; k < 520; k++) { var x = rnd() * w, y = rnd() * h; g.strokeStyle = rnd() < 0.5 ? 'rgba(20,20,20,' + (0.2 + rnd() * 0.35) + ')' : 'rgba(255,255,255,' + (0.12 + rnd() * 0.2) + ')'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 2 + rnd() * 3, y + 4, x + rnd() * 3, y + 7 + rnd() * 8); g.stroke(); } }));
     rows.forEach(function (z, ri) { if (ri < 5) return; XS.forEach(function (x) { if (rnd() > 0.42) return; /* nobody in the two rows in front of you */
       var hd = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), basic({ color: SK[Math.floor(rnd() * 3)] })); hd.position.set(x + (rnd() - 0.5) * 0.08, 1.3 + rnd() * 0.05, z - 0.19); hd.scale.y = 1.15; hd.castShadow = true; scene.add(hd);
-      var hr = new THREE.Mesh(new THREE.SphereGeometry(0.108, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.62), basic({ color: [0x15110e, 0x2a1c12, 0x0c0c0e, 0x3a2a1c, 0x5a4a34][Math.floor(rnd() * 5)] })); hr.position.copy(hd.position); hr.position.y += 0.012; hr.rotation.x = 0.5; hr.scale.y = 1.15; scene.add(hr);
+      var hr = new THREE.Mesh(hairG, basic({ map: hairT, color: [0x2a2420, 0x3a2c20, 0x1c1a1a, 0x4a3828, 0x6a5a44, 0x8a8680][Math.floor(rnd() * 6)], lit: false, roughness: 0.75 })); hr.position.copy(hd.position); hr.position.y += 0.012; hr.rotation.x = 0.5; hr.rotation.y = rnd() * 6.28; hr.scale.y = 1.15; scene.add(hr); /* 2026-11-27 overnight: hair with strands and a crown whorl, darker, ears either side, a neck into a collar; not a bare ball */
+      [-1, 1].forEach(function (sd) { var ear = new THREE.Mesh(earG, hd.material); ear.position.set(hd.position.x + sd * 0.098, hd.position.y - 0.01, hd.position.z + 0.005); scene.add(ear); });
+      cyl(0.045, 0.05, 0.14, hd.material, hd.position.x, hd.position.y - 0.15, hd.position.z + 0.01, null, 8); var col = cyl(0.075, 0.085, 0.06, basic({ color: COATC[Math.floor(rnd() * COATC.length)], lit: false }), hd.position.x, hd.position.y - 0.215, hd.position.z + 0.01, null, 10);
       var shd = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 6), basic({ color: COATC[Math.floor(rnd() * COATC.length)] })); shd.position.set(hd.position.x, 1.08, z - 0.17); shd.scale.set(1.05, 0.5, 0.6); scene.add(shd);
     }); });
     /* the tray folded down from the seat in front, and the cans if you bought them */

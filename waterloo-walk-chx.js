@@ -120,6 +120,7 @@ window.WW_buildChx = function (kit) {
     list.forEach(function (q, i) { o.position.set(q.x, q.y, q.z); o.rotation.set(0, q.ry || 0, 0); o.scale.set(q.sx, q.sy, q.sz); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, c.setHex(q.c).multiplyScalar(q.k || 1)); });
     m.userData.keepBox = true; scene.add(m); return m;
   }
+  var PACK_T = null, TIN_T = null;
   function stockShelf(xf, dir, zc, len, H, rows, depth, fascia) {
     var board = basic({ color: 0xb8b6b0 }), lip = basic({ color: 0xdcdad4 }), up = basic({ color: 0x3a3c40 }), packs = [], tins = [], bandsS = [], gap = (H - 0.14) / rows;
     for (var r = 0; r < rows; r++) {
@@ -135,8 +136,15 @@ window.WW_buildChx = function (kit) {
     }
     for (var u = zc - len / 2; u <= zc + len / 2 + 0.01; u += 1.0) box(depth + 0.02, H, 0.03, up, xf - dir * depth / 2, H / 2, u);
     if (fascia) box(0.04, 0.26, len, basic({ color: fascia }), xf + dir * 0.02, H + 0.16, zc);
-    var unit = new THREE.BoxGeometry(1, 1, 1); instances(packs, unit, basic({ color: 0xffffff, lit: false, roughness: 0.6 })); instances(bandsS, unit, basic({ color: 0xffffff, lit: false, roughness: 0.5 }));
-    instances(tins, new THREE.CylinderGeometry(0.5, 0.5, 1, 10), basic({ color: 0xffffff, lit: false, roughness: 0.4 }));
+    /* 2026-11-27 overnight: printed packs and labelled tins, not flat blocks. A grey print the stock's own colour multiplies: shaded edges, a pale top, a label panel, a dark foot. Shapes only, no words */
+    if (!PACK_T) {
+      PACK_T = tex(cv(64, 96, function (g, w, h) { g.fillStyle = '#e4e4e4'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, 10); g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, h - 9, w, 9);
+        g.fillStyle = '#fbfbfb'; g.fillRect(9, 24, w - 18, 36); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(14, 31, w - 34, 5); g.fillRect(14, 41, w - 26, 3); g.fillRect(14, 48, w - 40, 3); g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.arc(w - 16, 70, 7, 0, 7); g.fill();
+        var e = g.createLinearGradient(0, 0, w, 0); e.addColorStop(0, 'rgba(0,0,0,.3)'); e.addColorStop(0.12, 'rgba(0,0,0,0)'); e.addColorStop(0.88, 'rgba(0,0,0,0)'); e.addColorStop(1, 'rgba(0,0,0,.3)'); g.fillStyle = e; g.fillRect(0, 0, w, h); }));
+      TIN_T = tex(cv(64, 64, function (g, w, h) { g.fillStyle = '#e0e0e0'; g.fillRect(0, 0, w, h); g.fillStyle = '#c8ccd0'; g.fillRect(0, 0, w, 6); g.fillRect(0, h - 6, w, 6); g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(0, 6, w, 2); g.fillStyle = '#f8f8f8'; g.fillRect(0, 20, w, 22); g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(0, 20, w, 2); g.fillRect(0, 40, w, 2); g.fillStyle = 'rgba(0,0,0,.22)'; for (var i = 0; i < 4; i++) g.fillRect(4 + i * 16, 27, 7, 7); }));
+    }
+    var unit = new THREE.BoxGeometry(1, 1, 1); instances(packs, unit, basic({ map: PACK_T, color: 0xffffff, lit: false, roughness: 0.6 })); instances(bandsS, unit, basic({ color: 0xffffff, lit: false, roughness: 0.5 }));
+    instances(tins, new THREE.CylinderGeometry(0.5, 0.5, 1, 14), basic({ map: TIN_T, color: 0xffffff, lit: false, roughness: 0.35, metalness: 0.2 }));
   }
   function offerTex(col) { return tex(cv(128, 72, function (g, w, h) { g.fillStyle = col; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, h - 8, w, 8); g.fillStyle = '#fff6e0'; g.beginPath(); for (var i = 0; i < 24; i++) { var a = i / 24 * 6.283, r = i % 2 ? 18 : 28; g.lineTo(88 + Math.cos(a) * r, 34 + Math.sin(a) * r); } g.fill(); g.fillStyle = col; g.beginPath(); g.arc(88, 34, 12, 0, 7); g.fill(); g.fillStyle = '#fff6e0'; g.fillRect(10, 14, 44, 9); g.fillRect(10, 30, 30, 6); g.fillRect(10, 42, 38, 6); }), false); }
 

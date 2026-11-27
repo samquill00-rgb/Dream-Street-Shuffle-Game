@@ -269,6 +269,13 @@ window.WW_buildWaterloo = function (kit) {
     /* the glass block on the right, and lit towers behind the station */
     var tw = winTex.clone(); tw.needsUpdate = true; tw.repeat.set(5, 9);
     box(34, 70, 46, basic({ map: tw }), 29, 35, -14); box(34.2, 4.4, 46.2, basic({ color: 0x0c0d0f }), 29, 2.2, -14);
+    /* 2026-11-27 overnight: the block has floor slabs proud of the glass, fins down its street face, a crown, and a lit lobby at its foot */
+    (function () { var dum = new THREE.Object3D(), slabM = basic({ color: 0x2a2c30, roughness: 0.6, metalness: 0.3 }), finM = basic({ color: 0x24272b, roughness: 0.4, metalness: 0.5 }), lobbyT = tex(cv(256, 64, function (g, w, h) { var gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#fff0d0'); gr.addColorStop(1, '#8a6a40'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(30,22,14,.75)'; g.fillRect(30, 30, 60, 34); g.fillRect(150, 26, 12, 38); g.fillRect(190, 40, 46, 24); g.fillStyle = 'rgba(255,250,235,.9)'; for (var i = 0; i < 6; i++) g.fillRect(14 + i * 42, 2, 20, 3); }));
+      var slabs = new THREE.InstancedMesh(new THREE.BoxGeometry(34.6, 0.28, 46.6), slabM, 19); for (var fl = 0; fl < 19; fl++) { dum.position.set(29, 4.4 + fl * 3.5, -14); dum.updateMatrix(); slabs.setMatrixAt(fl, dum.matrix); } slabs.userData.keepBox = true; scene.add(slabs);
+      var fins = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 66, 0.12), finM, 21); for (var fn = 0; fn < 21; fn++) { dum.position.set(11.75, 37.4, -36.5 + fn * 2.25); dum.updateMatrix(); fins.setMatrixAt(fn, dum.matrix); } fins.userData.keepBox = true; scene.add(fins);
+      box(35, 1.6, 47, slabM, 29, 70.8, -14); box(33.4, 0.5, 45.4, finM, 29, 71.85, -14);
+      plane(22, 3.4, basic({ map: lobbyT, color: 0x9a8058, flat: true }), 11.82, 2.0, -14, -Math.PI / 2); for (var lm = 0; lm < 9; lm++) box(0.14, 3.6, 0.14, finM, 11.7, 2.0, -24.5 + lm * 2.6); box(0.6, 0.3, 22.4, finM, 11.6, 3.85, -14);
+      glow(10.6, 2.2, -14, 9, 0xffdca8, 0.25); pool(9.4, -14, 5, 20, 0xffdca8, 0.35); EXTRA.push({ x: 10.4, y: 2.4, z: -14, c: 0xffdca8, i: 0.5, d: 8 }); })();
     [[-70, -60, 24, 52], [-44, -120, 22, 64], [40, -130, 30, 80], [-100, -30, 26, 40], [-58, 10, 30, 36]].forEach(function (b) { var t = winTex.clone(); t.needsUpdate = true; t.repeat.set(b[2] / 9, b[3] / 9); box(b[2], b[3], b[2], basic({ map: t, fog: false, color: 0xc8c8c8 }), b[0], b[3] / 2, b[1]); });
     /* the station front: white stone, floodlit, the great arch lit from within */
     var front = tex(cv(1024, 512, function (g, w, h) {

@@ -535,10 +535,21 @@ window.WW_buildWaterloo = function (kit) {
       var z = 2 - c * 20.3 - 10;
       car(-PW - 1.75, z, 20, sideM, roofM, endM); car(PW + 5.2, z - 6, 20, sideM2, roofM, endM); /* 2026-11-27 overnight: shaped bodies, not boxes */
     }
-    box(0.1, 2.05, 1.5, basic({ color: 0x8a8068 }), -PW - 1.0, 1.2, DOOR_Z); glow(-PW - 0.6, 1.3, DOOR_Z, 2.2, 0xfff0c8, 0.2); /* 2026-11-27 overnight: the doorway is a recess, its leaves slid into their pockets */
+    box(0.1, 2.05, 1.5, basic({ color: 0x8a8068 }), -PW - 1.0, 1.2, DOOR_Z); glow(-PW - 0.2, 1.3, DOOR_Z, 2.2, 0xfff0c8, 0.1); /* 2026-11-27 overnight: the doorway is a recess, its leaves slid into their pockets */
     [-1, 1].forEach(function (sd) { box(0.5, 2.1, 0.06, basic({ color: 0x15161a }), -PW - 0.55, 1.22, DOOR_Z + sd * 0.78); }); box(0.5, 0.08, 1.62, basic({ color: 0x15161a }), -PW - 0.55, 2.28, DOOR_Z);
     [-1, 1].forEach(function (sd) { box(0.05, 2.05, 0.06, basic({ color: 0xe0b01c }), -PW - 0.39, 1.2, DOOR_Z + sd * 0.8); }); /* 2026-11-27 overnight: the leaves are in their pockets, out of sight; only the yellow edges show */
     plane(1.5, 1.0, basic({ color: 0xd9d4c6 }), -PW - 0.2, 0.004, DOOR_Z, 0, -Math.PI / 2);
+    /* 2026-11-27 overnight: the car's shell is solid, so the vestibule modelled behind it never showed; the doorway shows it painted, in one-point view: the far door and its window, a lit ceiling strip, yellow poles, seat backs at the edges, a floor catching the light */
+    var vest = tex(cv(192, 256, function (g, w, h) { var bx0 = 60, bx1 = 132, by0 = 78, by1 = 196;
+      g.fillStyle = '#d8dcd8'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#eef0ea'; g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(bx1, by0); g.lineTo(bx0, by0); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(80, 0); g.lineTo(112, 0); g.lineTo(100, by0); g.lineTo(92, by0); g.fill();
+      var fg = g.createLinearGradient(0, by1, 0, h); fg.addColorStop(0, '#5a6274'); fg.addColorStop(1, '#3a4252'); g.fillStyle = fg; g.beginPath(); g.moveTo(0, h); g.lineTo(w, h); g.lineTo(bx1, by1); g.lineTo(bx0, by1); g.fill(); g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.moveTo(70, h); g.lineTo(122, h); g.lineTo(100, by1); g.lineTo(92, by1); g.fill();
+      g.fillStyle = '#b8bcb8'; g.beginPath(); g.moveTo(0, 0); g.lineTo(bx0, by0); g.lineTo(bx0, by1); g.lineTo(0, h); g.fill(); g.beginPath(); g.moveTo(w, 0); g.lineTo(bx1, by0); g.lineTo(bx1, by1); g.lineTo(w, h); g.fill();
+      g.fillStyle = '#c4c8c6'; g.fillRect(bx0, by0, bx1 - bx0, by1 - by0); g.fillStyle = '#e0b01c'; g.fillRect(bx0 + 4, by0 + 4, 3, by1 - by0 - 4); g.fillRect(bx1 - 7, by0 + 4, 3, by1 - by0 - 4); g.fillRect(94, by0 + 4, 3, by1 - by0 - 4);
+      g.fillStyle = '#141a22'; g.fillRect(bx0 + 12, by0 + 18, 24, 40); g.fillRect(bx1 - 36, by0 + 18, 24, 40); g.fillStyle = 'rgba(255,220,160,.35)'; g.fillRect(bx0 + 16, by0 + 30, 4, 4); g.fillRect(bx1 - 24, by0 + 40, 3, 3);
+      g.fillStyle = '#2a3a6a'; g.beginPath(); g.moveTo(0, 120); g.lineTo(26, 128); g.lineTo(26, 200); g.lineTo(0, 214); g.fill(); g.beginPath(); g.moveTo(w, 120); g.lineTo(w - 26, 128); g.lineTo(w - 26, 200); g.lineTo(w, 214); g.fill(); g.fillStyle = '#b0242c'; g.fillRect(4, 118, 18, 8); g.fillRect(w - 22, 118, 18, 8);
+      g.fillStyle = '#e0b01c'; g.fillRect(34, 0, 5, h); g.fillRect(w - 39, 0, 5, h); g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(35, 0, 1.5, h); g.fillRect(w - 38, 0, 1.5, h); }));
+    plane(1.5, 2.05, basic({ map: vest, color: 0xe8e8e8, flat: true }), -PW - 0.302, 1.2, DOOR_Z, Math.PI / 2);
     /* the roof and its columns; lamps; the indicator with its amber rows; the blue 3 */
     plane(40, 130, basic({ color: 0x15161a }), 0, 10.6, -50, 0, Math.PI / 2);
     /* 2026-11-27 overnight: the canopy is ridge and furrow, glass in iron glazing bars, sooted; the night shows dimly through it */

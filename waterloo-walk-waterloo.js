@@ -316,7 +316,12 @@ window.WW_buildWaterloo = function (kit) {
     var front = tex(cv(1024, 512, function (g, w, h) {
       var gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#b9b3a2'); gr.addColorStop(1, '#e6e0cf'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
       g.fillStyle = 'rgba(70,64,52,.5)'; for (var y = 150; y < h; y += 30) g.fillRect(0, y, w, 2); g.fillStyle = '#8f8876'; g.fillRect(0, 96, w, 16); g.fillRect(0, 130, w, 6);
-      for (var x = 40; x < w; x += 92) { if (Math.abs(x - w / 2) < 150) continue; g.fillStyle = '#15130f'; g.fillRect(x, 170, 44, 110); g.fillRect(x, 330, 44, 110); g.fillStyle = 'rgba(255,214,150,' + (rnd() < 0.5 ? 0.75 : 0.15) + ')'; g.fillRect(x + 4, 174, 36, 102); }
+      for (var x = 40; x < w; x += 92) { if (Math.abs(x - w / 2) < 150) continue; /* 2026-11-27 overnight: sash windows, lit or giving back the street, with bars, a head and a sill, not black slots */
+        [170, 330].forEach(function (wy, row) { var on = rnd() < (row ? 0.3 : 0.5), wg = g.createLinearGradient(0, wy, 0, wy + 110);
+          if (on) { wg.addColorStop(0, '#f6d898'); wg.addColorStop(1, '#b8823c'); } else { wg.addColorStop(0, '#1a1814'); wg.addColorStop(0.7, '#2e2a22'); wg.addColorStop(1, '#4a4236'); }
+          g.fillStyle = '#6a6252'; g.fillRect(x - 5, wy - 9, 54, 8); g.fillRect(x - 4, wy + 110, 52, 7); g.fillStyle = '#1a1712'; g.fillRect(x, wy, 44, 110); g.fillStyle = wg; g.fillRect(x + 3, wy + 3, 38, 104);
+          if (on && rnd() < 0.5) { g.fillStyle = 'rgba(120,80,40,.55)'; g.fillRect(x + 3, wy + 3, 38, 30 + rnd() * 40); }
+          g.fillStyle = on ? 'rgba(60,40,20,.85)' : 'rgba(90,82,70,.9)'; g.fillRect(x + 20, wy + 3, 3, 104); g.fillRect(x + 3, wy + 54, 38, 4); g.fillRect(x + 3, wy + 28, 38, 2); g.fillRect(x + 3, wy + 80, 38, 2); }); }
       g.fillStyle = '#f2ead6'; g.beginPath(); g.moveTo(w / 2 - 128, h); g.lineTo(w / 2 - 128, 250); g.arc(w / 2, 250, 128, Math.PI, 0); g.lineTo(w / 2 + 128, h); g.fill();
       var ag = g.createRadialGradient(w / 2, 400, 10, w / 2, 330, 200); ag.addColorStop(0, '#fff3c4'); ag.addColorStop(0.6, '#e2c060'); ag.addColorStop(1, '#8a6a22');
       g.fillStyle = ag; g.beginPath(); g.moveTo(w / 2 - 98, h); g.lineTo(w / 2 - 98, 256); g.arc(w / 2, 256, 98, Math.PI, 0); g.lineTo(w / 2 + 98, h); g.fill();

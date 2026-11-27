@@ -115,7 +115,12 @@ window.WW_buildChx = function (kit) {
   var facade = rep(stone, 34, 8);
   [[-HALL_HW, -SHOP_HW], [SHOP_HW, HALL_HW]].forEach(function (r) { plane(r[1] - r[0], 16, basic({ map: facade }), (r[0] + r[1]) / 2, 8, SHOP_Z0, 0); });
   plane(SHOP_HW * 2, 16 - SHOP_H, basic({ map: facade }), 0, SHOP_H + (16 - SHOP_H) / 2, SHOP_Z0, 0);
-  for (var fx = -27; fx <= 27; fx += 9) { if (Math.abs(fx) < 5) continue; plane(3.2, 5.5, basic({ color: 0x191613 }), fx, 6.5, SHOP_Z0 + 0.03, 0); glow(fx, 3.2, SHOP_Z0 + 0.6, 4.5, 0xffb060, 0.35); }
+  /* 2026-11-27 overnight: the front's tall windows are glazed, in a stone surround with a sill, a few lit; not black voids */
+  var frontWin = function (on) { return tex(cv(128, 220, function (g, w, h) { var gr = g.createLinearGradient(0, 0, 0, h); if (on) { gr.addColorStop(0, '#f0d49a'); gr.addColorStop(1, '#a87a40'); } else { gr.addColorStop(0, '#15130f'); gr.addColorStop(0.65, '#262119'); gr.addColorStop(1, '#3e352a'); } g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      var sh2 = g.createLinearGradient(0, h, w, 0); sh2.addColorStop(0.35, 'rgba(255,236,210,0)'); sh2.addColorStop(0.5, 'rgba(255,236,210,' + (on ? 0.05 : 0.09) + ')'); sh2.addColorStop(0.65, 'rgba(255,236,210,0)'); g.fillStyle = sh2; g.fillRect(0, 0, w, h);
+      g.fillStyle = on ? 'rgba(70,46,22,.9)' : 'rgba(120,108,90,.85)'; g.fillRect(0, 0, w, 6); g.fillRect(0, h - 6, w, 6); g.fillRect(0, 0, 6, h); g.fillRect(w - 6, 0, 6, h); g.fillRect(w / 2 - 3, 0, 6, h); for (var y = 44; y < h; y += 44) g.fillRect(0, y, w, 3); })); };
+  var surM = basic({ color: 0x7c7264, roughness: 0.9 });
+  for (var fx = -27; fx <= 27; fx += 9) { if (Math.abs(fx) < 5) continue; var lit = Math.abs(fx) === 9 || fx === 27; plane(3.2, 5.5, basic({ map: frontWin(lit), color: 0xd8d0c4, flat: lit }), fx, 6.5, SHOP_Z0 + 0.03, 0); box(3.7, 0.28, 0.3, surM, fx, 9.39, SHOP_Z0 + 0.1); box(3.6, 0.18, 0.4, surM, fx, 3.66, SHOP_Z0 + 0.15); box(0.25, 5.8, 0.24, surM, fx - 1.72, 6.5, SHOP_Z0 + 0.08); box(0.25, 5.8, 0.24, surM, fx + 1.72, 6.5, SHOP_Z0 + 0.08); glow(fx, 3.2, SHOP_Z0 + 0.6, 4.5, 0xffb060, 0.35); }
 
   /* 2026-11-27 overnight (Sam: "make it all up to the same level"): shelves and the chiller in the round, not painted on a plane.
      Stock is instanced: runs of one colour like a real facing, packs, tins and bottles, each a little different in size and shade. */
@@ -342,6 +347,7 @@ window.WW_buildChx = function (kit) {
   for (lz = HALL_Z0 - 2.5; lz > GATES_Z - 4; lz -= 5) for (lx = -HALL_HW + 5.5; lx < HALL_HW; lx += 9) LAMPS.push({ x: lx, y: HALL_H - 0.7, z: lz + 2.5, c: 0xf2f6ff, i: 1.05, d: 26 });
   for (lx = -30; lx <= 30; lx += 7.6) if (Math.abs(lx) > 5) LAMPS.push({ x: lx, y: 2.4, z: HALL_Z0 - 1.4, c: 0xfff0d0, i: 0.9, d: 8 });
   LAMPS.push({ x: 11, y: 2.2, z: -30, c: 0xffd890, i: 1.2, d: 7 });
+  LAMPS.push({ x: -11, y: 0.4, z: SHOP_Z0 + 4.5, c: 0xffd6a0, i: 2.6, d: 40 }, { x: 11, y: 0.4, z: SHOP_Z0 + 4.5, c: 0xffd6a0, i: 2.6, d: 40 }); /* 2026-11-27 overnight: floodlights in the forecourt wash the station's stone front, which stood black over the shop */
   var tiredL = LAMPS[1]; tiredL._i = tiredL.i;
   return {
     grade: 'saturate(1.0) sepia(.05) contrast(1.08) brightness(.96)',

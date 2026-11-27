@@ -282,7 +282,19 @@ window.WW_buildWaterloo = function (kit) {
     puddle(1.8, -12, 2.6, 1.6, 0xfff0d0); puddle(-0.2, -27, 3.2, 1.8, 0xff3a9a); puddle(2.9, -36, 2.2, 1.4, 0xfff0d0); puddle(0.4, -43, 3, 1.6, 0x9a4cff);
     bokeh(18, -14, 14, 0.5, 9, Z1 - 30, Z1 - 12);
     /* a strip of old posters peeling, a locked roller shutter with a tag sprayed across it, cable trays overhead */
-    for (var sh = 0; sh < 3; sh++) { box(0.06, 2.4, 2.6, basic({ color: 0x4a4e52, roughness: 0.5 }), HW - 0.04, 1.25, -28 - sh * 2.8); for (var sl2 = 0; sl2 < 12; sl2++) box(0.02, 0.02, 2.6, basic({ color: 0x2a2c30 }), HW - 0.08, 0.2 + sl2 * 0.2, -28 - sh * 2.8); }
+    /* 2026-11-27 overnight: the shutters drawn as pressed slats, each lit on its crown and dark in its groove, grime rising from the foot, a sprayed tag of loops (no letters); a roller hood above, guide rails either side */
+    for (var sh = 0; sh < 3; sh++) {
+      var shT = tex(cv(256, 256, function (g, w, h) { g.fillStyle = '#585c60'; g.fillRect(0, 0, w, h); for (var y = 0; y < h; y += 10) { var gr = g.createLinearGradient(0, y, 0, y + 10); gr.addColorStop(0, '#7a7e82'); gr.addColorStop(0.35, '#62666a'); gr.addColorStop(0.8, '#3c3f42'); gr.addColorStop(1, '#222426'); g.fillStyle = gr; g.fillRect(0, y, w, 10); }
+        for (var k = 0; k < 900; k++) { g.fillStyle = 'rgba(' + (rnd() < 0.5 ? '20,18,14' : '140,110,70') + ',' + (0.04 + rnd() * 0.08) + ')'; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 3, 1); }
+        var dg = g.createLinearGradient(0, h, 0, h * 0.55); dg.addColorStop(0, 'rgba(24,20,14,0.75)'); dg.addColorStop(1, 'rgba(24,20,14,0)'); g.fillStyle = dg; g.fillRect(0, h * 0.55, w, h * 0.45);
+        for (var r = 0; r < 4; r++) { var rx = rnd() * w, ry = h * (0.3 + rnd() * 0.5); g.fillStyle = 'rgba(' + (120 + (rnd() * 60 | 0)) + ',60,30,0.35)'; g.fillRect(rx, ry, 2, 6 + rnd() * 30); }
+        if (sh === 1) { g.lineWidth = 7; g.lineCap = 'round'; g.strokeStyle = '#d23a7a'; g.beginPath(); g.moveTo(30, 150); g.bezierCurveTo(60, 60, 110, 200, 140, 110); g.bezierCurveTo(165, 40, 200, 190, 230, 100); g.stroke(); g.lineWidth = 3; g.strokeStyle = '#f2f2f0'; g.stroke(); g.lineWidth = 4; g.strokeStyle = '#1a1a1c'; g.beginPath(); g.arc(80, 120, 22, 0.3, 5.6); g.stroke(); g.beginPath(); g.arc(190, 140, 16, 2.5, 8.2); g.stroke(); }
+      }));
+      box(0.06, 2.4, 2.6, basic({ map: shT, lit: false, roughness: 0.55, metalness: 0.25 }), HW - 0.04, 1.25, -28 - sh * 2.8);
+      box(0.32, 0.36, 2.7, basic({ color: 0x3e4144, lit: false, roughness: 0.6, metalness: 0.3 }), HW - 0.16, 2.62, -28 - sh * 2.8);
+      [-1.33, 1.33].forEach(function (d) { box(0.1, 2.5, 0.08, basic({ color: 0x2c2e30, lit: false, roughness: 0.5, metalness: 0.4 }), HW - 0.08, 1.25, -28 - sh * 2.8 + d); });
+      box(0.12, 0.05, 2.6, basic({ color: 0x1c1d1e, lit: false }), HW - 0.09, 0.06, -28 - sh * 2.8);
+    }
     [[-1.9, 4.9], [1.9, 4.95]].forEach(function (q) { box(0.3, 0.04, LEN, basic({ color: 0x3a3b3c }), q[0], q[1], zc); for (var tz3 = Z0 - 1; tz3 > Z1; tz3 -= 2.2) box(0.02, 0.4, 0.02, basic({ color: 0x3a3b3c }), q[0], q[1] + 0.2, tz3); });
     /* the tunnel's lamps */ var LAMPS = [], lq; for (lq = Z0 - 6; lq > Z1; lq -= 9) LAMPS.push({ x: HW - 1.5, y: 3.3, z: lq, c: 0xfff0d0, i: 1.05, d: 15 }); /* 2026-11-27 overnight: eased so the glazed wall keeps its tiles by the lamps */
     LAMPS.push({ x: HW - 0.6, y: 4.3, z: Z0 - 9, c: 0xfff6e8, i: 0.8, d: 12 }, { x: -2.7, y: 2.4, z: -16, c: 0xffc878, i: 1.2, d: 9 }, { x: -2.7, y: 2.4, z: -23, c: 0xffc878, i: 1.2, d: 9 }, { x: -2.6, y: 2.6, z: Z1 - 10, c: 0x9a4cff, i: 1.4, d: 14 });

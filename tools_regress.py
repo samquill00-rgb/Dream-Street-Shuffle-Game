@@ -6945,5 +6945,30 @@ def waterloo_walk_wired(r):
     r.wait_for("() => !document.getElementById('ww-frame')", 15000, "the walk's frame is still over the page after the train")
     r.expect(r.js("() => !document.querySelector('.ww-out-btn, .ww-door')") and r.js("() => !/ww-out-btn|ww-door/.test(document.querySelector('tw-storydata').innerHTML)"), "the Dawn still carries a door to the walk")
 
+@check("waterloo-arch-at-an-angle", "2026-11-29 (Sam: \"The biggest problem with the walk to waterloo is that the angle of approach is totally wrong. You approach the steps at an angle from the north and the steps aren't directly in front of you\"): on York Road the Victory Arch stands ahead to the right, turned well away from square and not hidden by the glass block; the path bends round, and the last metres climb the steps square to the arch")
+def waterloo_arch_at_an_angle(r):
+    r.page.goto("http://127.0.0.1:%d/waterloo-walk.html?stage=arch&mute=1&t=%d" % (r.port, int(time.time())), timeout=90000)
+    r.wait_for("() => !!window.__walk && window.__walk.state().id === 'arch'", 60000, "the walk's York Road stage")
+    probe = """(at) => { var W = window.__walk, T3 = W.THREE, sc = W.scene(), cam = W.cam; W.goto(at); W.look(0, 0);
+      return new Promise(function (res) { setTimeout(function () {
+        var por = null; sc.traverse(function (o) { if (o.isMesh && o.material && o.material.type === 'ShaderMaterial' && o.visible && o.geometry.parameters && o.geometry.parameters.width > 9) por = o; });
+        var fw = new T3.Vector3(); cam.getWorldDirection(fw); var to = new T3.Vector3(por.position.x - cam.position.x, 0, por.position.z - cam.position.z); var d2 = to.length(); to.normalize();
+        var side = fw.x * to.z - fw.z * to.x, off = Math.acos(Math.max(-1, Math.min(1, fw.x * to.x + fw.z * to.z)));
+        var aim = new T3.Vector3(por.position.x, 20, por.position.z), dir = aim.clone().sub(cam.position), dist = dir.length(); dir.normalize();
+        var rc = new T3.Raycaster(cam.position.clone(), dir, 0.2, dist + 5); rc.camera = cam;
+        var hits = rc.intersectObjects(sc.children, true).filter(function (h) { var m = h.object.material; return h.object.isMesh && h.object.visible && m && !m.transparent && m.type !== 'ShaderMaterial'; });
+        res({ off: off, right: side > 0, camYaw: cam.rotation.y, porYaw: por.rotation.y, y: cam.position.y, hit: hits.length ? hits[0].distance : null, dist: dist });
+      }, 400); }); }"""
+    a = r.page.evaluate(probe, 0)
+    r.info = "start %r" % a
+    r.expect(a["off"] > 0.08 and a["right"], "from the start of York Road the arch is not ahead to the right (%.2f rad off, right %s)" % (a["off"], a["right"]))
+    r.expect(abs(((a["porYaw"] - a["camYaw"] + 3.1416) % 6.2832) - 3.1416) > 0.7, "the arch's front faces the start of York Road nearly square (%.2f rad)" % (a["porYaw"] - a["camYaw"]))
+    r.expect(a["hit"] is None or a["hit"] > a["dist"] - 4, "from the start of York Road something stands in front of the arch (hit at %.1f m, arch at %.1f m)" % (a["hit"] or 0, a["dist"]))
+    b = r.page.evaluate(probe, 0.985)
+    r.info += "; top %r" % b
+    r.expect(abs(((b["porYaw"] - b["camYaw"] + 3.1416) % 6.2832) - 3.1416) < 0.05, "the last metres do not climb square to the arch (%.2f rad)" % (b["porYaw"] - b["camYaw"]))
+    r.expect(b["y"] > 2.4, "the last metres are not up the steps (eye at %.2f m)" % b["y"])
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv))

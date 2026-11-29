@@ -317,10 +317,17 @@ window.WW_buildWaterloo = function (kit) {
   /* ================= York Road, to the Victory Arch (IMG_2592) ================= */
   function buildArch() {
     LITK = 0.5; scene = new THREE.Scene(); FX = []; EXTRA = []; scene.background = new THREE.Color(0x0d0b09); scene.fog = new THREE.FogExp2(0x1a140e, 0.0042);
-    var ARCH_X = 2.5, FACE_Z = -66; /* the arch stands at the end of your own pavement: no crossing through the traffic */
+    var ARCH_X = 2.5, FACE_Z = -66; /* the front is built square at the pavement's end, then turned and set where the map has it */
+    /* 2026-11-29 (Sam: "the angle of approach is totally wrong. You approach the steps at an angle from the north and the steps aren't directly in front of you"):
+       on the map the Victory Arch steps face north onto Cab Road, and you come along from York Road heading east-south-east, so the front stands
+       ahead to the right, turned some sixty degrees from you, its long west wing running away to the left (IMG_2592). The path bends round onto the steps. */
+    var AX = 12, AZ = -63, AROT = -1.05, AC = Math.cos(AROT), AS = Math.sin(AROT), NX = AS, NZ = AC, UX = AC, UZ = -AS;
+    function T(x, z) { var dx = x - ARCH_X, dz = z - FACE_Z; return [AX + dx * AC + dz * AS, AZ - dx * AS + dz * AC]; }
+    var frontG = new THREE.Group(); frontG.rotation.y = AROT; frontG.position.set(AX - (ARCH_X * AC + FACE_Z * AS), 0, AZ - (-ARCH_X * AS + FACE_Z * AC));
+    function gather(m) { scene.children.slice(m).forEach(function (o) { frontG.add(o); }); }
     plane(260, 200, basic({ color: 0x0c0c0d }), 0, -0.02, -30, 0, -Math.PI / 2); /* the road */
     plane(15, 90, basic({ map: rep(slabs, 6, 34), color: 0xd0a868 }), 3.5, 0, -22, 0, -Math.PI / 2); /* pavement under sodium lamps */
-    plane(60, 14, basic({ map: rep(slabs, 22, 5), color: 0xcaa468 }), ARCH_X, 0.005, FACE_Z + 7, 0, -Math.PI / 2);
+    plane(60, 14, basic({ map: rep(slabs, 22, 5), color: 0xcaa468 }), ARCH_X, 0.005, FACE_Z + 7, 0, -Math.PI / 2, frontG);
     box(0.25, 0.14, 76, basic({ color: 0x6a6258 }), -4.1, 0.05, -22);
     for (var m = 10; m > -52; m -= 6) plane(0.14, 2.6, basic({ color: 0x8a8a84 }), -8.6, 0.0, m, 0, -Math.PI / 2);
     /* the glass block on the right, and lit towers behind the station */
@@ -342,6 +349,7 @@ window.WW_buildWaterloo = function (kit) {
       glow(10.6, 2.2, -14, 9, 0xffdca8, 0.25); pool(9.4, -14, 5, 20, 0xffdca8, 0.35); EXTRA.push({ x: 10.4, y: 2.4, z: -14, c: 0xffdca8, i: 0.5, d: 8 }); })();
     [[-70, -60, 24, 52], [-44, -120, 22, 64], [40, -130, 30, 80], [-100, -30, 26, 40], [-58, 10, 30, 36]].forEach(function (b) { var t = winTex.clone(); t.needsUpdate = true; t.repeat.set(b[2] / 9, b[3] / 9); box(b[2], b[3], b[2], basic({ map: t, fog: false, color: 0xc8c8c8 }), b[0], b[3] / 2, b[1]); });
     /* the station front: white stone, floodlit, the great arch lit from within */
+    var mark1 = scene.children.length;
     var front = tex(cv(1024, 512, function (g, w, h) {
       var gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#b9b3a2'); gr.addColorStop(1, '#e6e0cf'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
       g.fillStyle = 'rgba(70,64,52,.5)'; for (var y = 150; y < h; y += 30) g.fillRect(0, y, w, 2); g.fillStyle = '#8f8876'; g.fillRect(0, 96, w, 16); g.fillRect(0, 130, w, 6);
@@ -367,6 +375,7 @@ window.WW_buildWaterloo = function (kit) {
     var treadM = basic({ map: treadT, lit: false, roughness: 0.85 }), noseM = basic({ color: 0xc8c1ae, lit: false, roughness: 0.8 }), shadM = basic({ color: 0x2a261e, flat: true });
     for (var st = 0; st < 6; st++) { var th = 0.17 * (st + 1), tz = FACE_Z + 5.2 - st * 0.5; box(15, th, 0.5, treadM, ARCH_X, th / 2, tz); box(15.02, 0.05, 0.06, noseM, ARCH_X, th - 0.025, tz + 0.27); box(15, 0.018, 0.01, shadM, ARCH_X, th - 0.06, tz + 0.255); }
     box(15, 1.02, 2.4, basic({ color: 0xb5ae9c }), ARCH_X, 0.51, FACE_Z + 1.2);
+    gather(mark1);
     /* street lamps, twin heads, sodium; the lights at the crossing */
     [[-3.4, 4], [-3.4, -14], [-3.4, -32], [10.5, -4], [10.5, -24], [-3.4, -50], [-22, -44], [-22, -20], [10.5, -46]].forEach(function (p) {
       cyl(0.07, 0.11, 9.5, basic({ color: 0x1a1a1c, roughness: 0.5, metalness: 0.4 }), p[0], 4.75, p[1], null, 12); cyl(0.17, 0.19, 0.9, basic({ color: 0x1a1a1c, roughness: 0.5, metalness: 0.4 }), p[0], 0.45, p[1], null, 12); box(1.6, 0.1, 0.1, basic({ color: 0x1a1a1c }), p[0], 9.5, p[1]); [-0.8, 0.8].forEach(function (hx) { var hd = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.32, 0.22, 14), basic({ color: 0x15151a, roughness: 0.5, metalness: 0.4 })); hd.position.set(p[0] + hx, 9.42, p[1]); scene.add(hd); }); /* 2026-11-27 overnight: turned posts with a base, and lantern heads */
@@ -383,7 +392,7 @@ window.WW_buildWaterloo = function (kit) {
     }
     /* ---------- 2026-11-27, detail ---------- */
     /* the front in relief: piers standing proud, a cornice, the sculpture groups, bracket lamps by the arch, brass rails up the steps */
-    var stoneL = basic({ color: 0x8f8a7c }), stoneD = basic({ color: 0x6a665c });
+    var mark2 = scene.children.length, stoneL = basic({ color: 0x8f8a7c }), stoneD = basic({ color: 0x6a665c });
     [-9.6, -6.6, 6.6, 9.6, -20, 20, -28, 28].forEach(function (dx) { box(1.4, 22, 0.9, stoneL, ARCH_X + dx, 11, FACE_Z + 0.45); box(1.8, 0.6, 1.2, stoneD, ARCH_X + dx, 22.3, FACE_Z + 0.5); box(1.8, 1.2, 1.2, stoneD, ARCH_X + dx, 0.6, FACE_Z + 0.5); });
     box(64, 0.9, 1.3, stoneD, ARCH_X, 23.4, FACE_Z + 0.55); box(64, 0.5, 0.9, stoneL, ARCH_X, 8.6, FACE_Z + 0.4); box(20, 1.2, 1.5, stoneL, ARCH_X, 25.2, FACE_Z + 0.6);
     [-8.1, 8.1].forEach(function (dx) { box(2.6, 3.2, 1.6, stoneL, ARCH_X + dx, 12.6, FACE_Z + 0.9); figure(3.4, stoneL, ARCH_X + dx - 0.5, 14.2, FACE_Z + 0.9, 0.2); figure(2.6, stoneL, ARCH_X + dx + 0.7, 14.2, FACE_Z + 1.1, -0.35); box(0.5, 0.06, 1.2, iron2(), ARCH_X + dx * 0.72, 5.2, FACE_Z + 1.0); glow(ARCH_X + dx * 0.72, 4.9, FACE_Z + 1.6, 3.4, 0xffe2a8, 0.8); kit.cone(scene, ARCH_X + dx * 0.72, 4.9, FACE_Z + 1.6, 4.9, 2.6, 0xffe2a8, 0.12); });
@@ -399,12 +408,15 @@ window.WW_buildWaterloo = function (kit) {
     [-1, 1].forEach(function (sd) { plane(3.2, SPR - 1.0, basic({ color: 0xc8a868, roughness: 0.85 }), ARCH_X + sd * AR, 1.0 + (SPR - 1.0) / 2, FACE_Z - 1.55, -sd * Math.PI / 2); });
     for (var cf = 0; cf < 9; cf++) { var a9 = Math.PI * (cf + 0.5) / 9; var rib = box(0.25, 0.25, 3.2, basic({ color: 0x9a8058 }), ARCH_X + Math.cos(a9) * (AR - 0.1), SPR + Math.sin(a9) * (AR - 0.1), FACE_Z - 1.55); rib.rotation.z = a9; }
     plane(AR * 2, SPR + AR, new THREE.MeshBasicMaterial({ color: 0x3a2a14 }), ARCH_X, (SPR + AR) / 2, FACE_Z - 3.12, 0);
-    EXTRA.push({ x: ARCH_X, y: 11, z: FACE_Z - 1.8, c: 0xffd890, i: 0.8, d: 10 });
+    var vq = T(ARCH_X, FACE_Z - 1.8); EXTRA.push({ x: vq[0], y: 11, z: vq[1], c: 0xffd890, i: 0.8, d: 10 });
     function iron2() { return basic({ color: 0x151517 }); }
     [-5.5, 0, 5.5].forEach(function (dx) { var r = box(0.05, 0.05, 3.4, basic({ color: 0x8a6a2a }), ARCH_X + dx, 1.55, FACE_Z + 3.9); r.rotation.x = -0.32; cyl(0.03, 0.03, 1.0, basic({ color: 0x8a6a2a }), ARCH_X + dx, 0.5, FACE_Z + 5.4); cyl(0.03, 0.03, 1.0, basic({ color: 0x8a6a2a }), ARCH_X + dx, 1.5, FACE_Z + 2.4); });
+    gather(mark2); scene.add(frontG);
+    /* floodlit along its length, as in the photograph: seen side-on, the west wing is far from every lamp the walk lights, and went black */
+    frontG.traverse(function (o) { var m = o.material; if (!o.isMesh || !m || !m.isMeshStandardMaterial || m.emissiveMap || m.emissive.getHex()) return; if (m.map) { m.emissiveMap = m.map; m.emissive.copy(m.color); m.emissiveIntensity = 0.32; } else m.emissive.copy(m.color).multiplyScalar(0.24); });
     /* the lamps' light in the air and on the stones; the front's light spilled down the steps; the road's shine */
     [[-3.4, 4], [-3.4, -14], [-3.4, -32], [10.5, -4], [10.5, -24], [-3.4, -50]].forEach(function (p) { kit.cone(scene, p[0], 9.3, p[1], 9.3, 5.2, 0xffae3a, 0.12); pool(p[0] + 1.5, p[1], 11, 11, 0xffa030, 0.5); streak(p[0] - 5, p[1], 4, 16, 0xffa030, 0.4); });
-    pool(ARCH_X, FACE_Z + 7, 22, 16, 0xffe6b0, 0.55); streak(-8.8, -22, 5, 80, 0xffb060, 0.14);
+    pool(ARCH_X, FACE_Z + 7, 22, 16, 0xffe6b0, 0.55, frontG); streak(-8.8, -22, 5, 80, 0xffb060, 0.14);
     foot(11.72, -14, 46, -Math.PI / 2, 1.2);
     /* bollards on the kerb, a stand of hire bikes, a lit way-finding post, bins */
     for (var bz3 = 10; bz3 > -56; bz3 -= 3.8) { cyl(0.07, 0.085, 1.0, iron2(), -3.7, 0.5, bz3); }
@@ -424,10 +436,15 @@ window.WW_buildWaterloo = function (kit) {
     /* the cars' wheels and their lights on the road */
     cars.forEach(function (c) { [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { var wh = cyl(0.36, 0.36, 0.24, basic({ color: 0x08080a }), q[0] * 0.82, 0.36, q[1] * 1.3, c.g, 12); wh.rotation.z = Math.PI / 2; }); streak(0, -6.6, 2.2, 9, 0xfff2d0, 0.5, c.g); streak(0, 5.6, 2.0, 7, 0xff2010, 0.45, c.g); });
     /* the railway on its viaduct beyond the road, a lit train drawn across it */
-    box(160, 1.4, 6, basic({ color: 0x0e0e10 }), -70, 9, -84); for (var ar = -140; ar < 0; ar += 14) box(2.4, 8.4, 6, basic({ color: 0x15130f }), ar, 4.2, -84);
+    box(160, 1.4, 6, basic({ color: 0x0e0e10 }), -86, 9, -84); /* ends short of the station's west wing */ for (var ar = -140; ar < 0; ar += 14) box(2.4, 8.4, 6, basic({ color: 0x15130f }), ar, 4.2, -84);
     var tsd = trainSide(), vt = new THREE.Group(); vt.position.set(-70, 9.7, -84); vt.rotation.y = Math.PI / 2; scene.add(vt); for (var vc = 0; vc < 3; vc++) car(0, -21 + vc * 21, 20.4, basic({ map: tsd, color: 0xa0a0a0 }), basic({ color: 0x3a3c40 }), basic({ color: 0x111214 }), vt);
-    var P = pathOf([[2.5, 12], [2.5, -34], [ARCH_X, FACE_Z + 8], [ARCH_X, FACE_Z + 0.6]]), people = crowd(40, [-3, 8.5, -56, 14], { along: true, towards: 0.75, dim: 0.68, tint: 0xffd2a0 });
-    function rise(z) { return Math.max(0, Math.min(1.02, (FACE_Z + 5.4 - z) / 3 * 1.02)); }
+    /* along the pavement, then a bend (a curve from the pavement's line to the steps' line) to the foot of the steps, and straight up them,
+       between the middle brass rail and the right-hand one (the portal is wide enough to take you there) */
+    var LN = 2.75, PP = [[2.5, 12], [2.5, -34]], FT = [AX + NX * 9 + UX * LN, AZ + NZ * 9 + UZ * LN], tq = (2.5 - FT[0]) / NX, BC = [2.5, FT[1] + NZ * tq];
+    for (var bq = 1; bq <= 12; bq++) { var u3 = bq / 12, a3 = (1 - u3) * (1 - u3), b3 = 2 * u3 * (1 - u3), c3 = u3 * u3; PP.push([a3 * 2.5 + b3 * BC[0] + c3 * FT[0], a3 * -34 + b3 * BC[1] + c3 * FT[1]]); }
+    PP.push([AX + NX * 0.6 + UX * LN, AZ + NZ * 0.6 + UZ * LN]);
+    var P = pathOf(PP), people = crowd(40, [-3, 8.5, -56, 14], { along: true, towards: 0.75, dim: 0.68, tint: 0xffd2a0 });
+    function rise(x, z) { var dx = x - AX, dz = z - AZ, dd = dx * NX + dz * NZ; if (Math.abs(dx * UX + dz * UZ) > 8) return 0; return Math.max(0, Math.min(1.02, (5.4 - dd) / 3 * 1.02)); }
     /* ---------- 2026-11-27, second pass ---------- */
     headlight(cars[0].g, -2.6); headlight(cars[2].g, -2.6);
     steam(5.2, -17, 0.2); steam(-1.0, -43, 0.16);
@@ -443,12 +460,13 @@ window.WW_buildWaterloo = function (kit) {
       for (var b = 0; b < 240; b++) { var u = rnd() * 2 - 1, v = rnd() * 2 - 1, hgt = Math.sqrt(Math.max(0, 1 - u * u * 0.7 - v * v * 0.7)); shrubPos.push(q[0] + u * 0.56, 0.68 + hgt * (0.34 + rnd() * 0.12), q[1] + v * 0.28); } });
     var shrub = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(shrubPos, 3)), new THREE.PointsMaterial({ map: leafT, size: 0.2, color: 0x4a5a3a, alphaTest: 0.5, transparent: false })); scene.add(shrub);
     /* the arch's lamps */ var LAMPS = []; [[-3.4, 4], [-3.4, -14], [-3.4, -32], [10.5, -4], [10.5, -24], [-3.4, -50], [-22, -44], [-22, -20], [10.5, -46]].forEach(function (p) { LAMPS.push({ x: p[0], y: 9.2, z: p[1], c: 0xffae3a, i: 2.4, d: 30 }); });
-    LAMPS.push({ x: ARCH_X, y: 6, z: FACE_Z + 3, c: 0xffe2a0, i: 1.7, d: 34 }, { x: ARCH_X - 5.8, y: 4.9, z: FACE_Z + 1.8, c: 0xffe2a8, i: 1.3, d: 11 }, { x: ARCH_X + 5.8, y: 4.9, z: FACE_Z + 1.8, c: 0xffe2a8, i: 1.3, d: 11 }, { x: 6.5, y: 1.7, z: -27.4, c: 0xcfe0f4, i: 0.9, d: 6 }, { x: ARCH_X, y: 14, z: FACE_Z + 9, c: 0xffe6c0, i: 1.6, d: 40 });
+    var lq0 = T(ARCH_X, FACE_Z + 3), lq1 = T(ARCH_X - 5.8, FACE_Z + 1.8), lq2 = T(ARCH_X + 5.8, FACE_Z + 1.8), lq3 = T(ARCH_X, FACE_Z + 9);
+    LAMPS.push({ x: lq0[0], y: 6, z: lq0[1], c: 0xffe2a0, i: 1.7, d: 34 }, { x: lq1[0], y: 4.9, z: lq1[1], c: 0xffe2a8, i: 1.3, d: 11 }, { x: lq2[0], y: 4.9, z: lq2[1], c: 0xffe2a8, i: 1.3, d: 11 }, { x: 6.5, y: 1.7, z: -27.4, c: 0xcfe0f4, i: 0.9, d: 6 }, { x: lq3[0], y: 14, z: lq3[1], c: 0xffe6c0, i: 1.6, d: 40 });
     var AMB = [0x2c2e3c, 0x1c160e, 0.4, 0.13];
     EXTRA.forEach(function (e) { LAMPS.push(e); }); var myFX = FX; tiredLamp(LAMPS[Math.min(LAMPS.length - 1, 2)]); untone(scene);
     return { lamps: LAMPS, amb: AMB, grade: 'saturate(1.02) sepia(.14) contrast(1.08) brightness(.96)', scene: scene, length: P.len, fov: 62, near: 0.15, far: 900, bloom: [0.4, 0.5, 0.88], nearDist: 12, yawMax: 2.3, portal: { w: 9.5, h: 10 },
-      pose: function (s) { var p = P.at(s); return { x: p[0], y: 1.66 + rise(p[1]), z: p[1], yaw: P.yaw(s) }; },
-      portalAt: function () { return { x: ARCH_X, y: 5.6, z: FACE_Z + 0.15 }; },
+      pose: function (s) { var p = P.at(s); return { x: p[0], y: 1.66 + rise(p[0], p[1]), z: p[1], yaw: P.yaw(s) }; },
+      portalAt: function () { return { x: AX + NX * 0.15, y: 5.6, z: AZ + NZ * 0.15 }; },
       lat: function (s) { return s > P.len - 14 ? [-3.5, 3.5] : [-5.2, 6.6]; }, /* kerb to the glass block; then the steps */
       update: function (dt, t, s, cam) {
         people(dt, t, cam || P.at(s)); myFX.forEach(function (f) { f(dt, t); });

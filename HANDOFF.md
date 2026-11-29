@@ -1,3 +1,10 @@
+# SAVED FOR LATER, 27 NOV (Sam: "save it for a bit ... I'll send to him now and fix everything tomorrow")
+
+**Clean the scratch folder out of the git history.** Sam's own commit 28dc6a4 ("x", 27 Nov 00:29) took in `waterloo-walk-work/`: about 100 files, among them small copies of his photographs of 26 Nov with passers-by's faces (`waterloo-walk-work/photos/`), raw OpenStreetMap downloads and test screenshots. The next commit (1d5a02b) untracked the folder and added it to `.gitignore`, so it is not in the built site, but it is still in the history, and Sam pushed on 27 Nov to send the walk's link to someone, so it is in the public repository's history too.
+- This needs a history rewrite (remove `waterloo-walk-work/` from 28dc6a4 onward) and a force push. BOTH are against the standing rules in CLAUDE.md (no history rewriting, never push). Do it ONLY when Sam says so in that session, and let him do the push from GitHub Desktop or say plainly that a force push is needed and ask.
+- Before rewriting: check nothing else is running on the repo (another session often is), and that the working tree is clean.
+- His two original recordings (`waterloo-walk-originals/`) and the seven clips are committed on purpose; they hold passers-by's voices and station announcements. He was told; he has not asked for them to come out.
+
 # STATE AT 26 NOV, NIGHT, SESSION CLOSED BY SAM (read first)
 
 Last commit b8f6453 on main, NOT pushed (Sam pushes). Commits since origin's last push: b8f6453 only (Sam pushed up to fd786b8 himself).

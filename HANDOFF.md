@@ -1,3 +1,9 @@
+# 29 NOV, AFTERNOON-EVENING (Sam out for a few hours: "the angle of approach is totally wrong ... can you run the checks again and again to find all the fixes you need")
+
+- York Road to the Victory Arch re-staged (commit 793a54b): the arch is ahead-right, turned ~60 degrees as on the OSM map and his IMG_2592; the path bends onto the steps and climbs square between the middle and right rails; front floodlit. WW_VERSION 74. Check waterloo-arch-at-an-angle (planted twice).
+- Full regression run 1 (from 18:06): 322 of 322 passed in 9834 s, no retries, nothing to fix.
+- Run 2 started straight after to catch anything intermittent.
+
 # SAVED FOR LATER, 27 NOV (Sam: "save it for a bit ... I'll send to him now and fix everything tomorrow")
 
 **Clean the scratch folder out of the git history.** Sam's own commit 28dc6a4 ("x", 27 Nov 00:29) took in `waterloo-walk-work/`: about 100 files, among them small copies of his photographs of 26 Nov with passers-by's faces (`waterloo-walk-work/photos/`), raw OpenStreetMap downloads and test screenshots. The next commit (1d5a02b) untracked the folder and added it to `.gitignore`, so it is not in the built site, but it is still in the history, and Sam pushed on 27 Nov to send the walk's link to someone, so it is in the public repository's history too.

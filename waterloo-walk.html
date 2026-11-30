@@ -59,7 +59,7 @@
 <script>
 /* The page and its stage files must be one matched set: a new page with an older cached stage file fails at load and leaves the
    screen black. On a local server every load fetches them afresh; anywhere else they carry the page's version. */
-var WW_VERSION = '75';
+var WW_VERSION = '76';
 (function () {
   var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === 'file:', q = '?v=' + WW_VERSION + (local ? '-' + Date.now() : '');
   ['waterloo-walk-data.js', 'waterloo-walk-alley.js', 'waterloo-walk-chx.js', 'waterloo-walk-waterloo.js'].forEach(function (f) { document.write('<script src="' + f + q + '"><\/script>'); });
@@ -477,6 +477,7 @@ window.addEventListener('error', function (e) { WW_fail((e.message || 'a script 
   })();
 
   /* landmarks by hand: the Festival Hall's lit roof, the Eye, the far skyline, Waterloo Bridge */
+  var roofWords = null;
   (function () {
     var rfh = D.buildings.filter(function (b) { return b[1] === 'rfh'; })[0];
     if (rfh) {
@@ -484,6 +485,30 @@ window.addEventListener('error', function (e) { WW_fail((e.message || 'a script 
       var roof = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x8a2cf0, fog: false }));
       roof.scale.set(40, 9, 30); roof.position.set(cx, 24, cz); roof.rotation.y = -Math.atan2(uz, ux) + Math.PI / 2; scene.add(roof);
       glow(cx, 32, cz, 130, 0x9a3cff, scene, 0.55);
+      /* 2026-11-30 (Sam, of the lit roof: "make that flash up saying 'THREE BLUE POSTS', 'FINGERLESS GLOVES' and 'SAVELOY' in order, changing about every 5 seconds"):
+         the words are his. They stand round the edge of the roof that faces the bridge, in light, one at a time; each flashes on, holds, and gives way to the next. */
+      (function () {
+        var SAY = ['THREE BLUE POSTS', 'FINGERLESS GLOVES', 'SAVELOY'], EVERY = 5, ry = roof.rotation.y, v = toWorld(L * 0.5, 0, 0), wx = v.x - cx, wz = v.z - cz;
+        var lx = wx * Math.cos(ry) - wz * Math.sin(ry), lz = wx * Math.sin(ry) + wz * Math.cos(ry), th0 = Math.atan2(lx * 37, lz * 27.5), SPAN = 1.5;
+        var texs = SAY.map(function (w0) {
+          var t = new THREE.CanvasTexture(cv(2048, 256, function (g, w, h) {
+            g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 190px "Helvetica Neue", Helvetica, Arial, sans-serif';
+            var tw = g.measureText(w0).width, k = Math.min(1, w * 0.94 / tw); g.translate(w / 2, h / 2 + 8); g.scale(k, 1);
+            g.shadowColor = 'rgba(255,120,220,.9)'; g.shadowBlur = 14; g.fillStyle = '#fff4fb'; g.fillText(w0, 0, 0); g.shadowBlur = 0; g.fillText(w0, 0, 0);
+          })); t.anisotropy = 8; return t;
+        });
+        var mat = new THREE.MeshBasicMaterial({ map: texs[0], transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+        var band = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 48, 1, true, th0 - SPAN / 2, SPAN), mat); /* upright letters standing round the roof's near edge, the lit crown behind them */
+        band.scale.set(37, 7.5, 27.5); band.position.set(cx, 24 + 5.4, cz); band.rotation.y = ry; band.renderOrder = 3; scene.add(band);
+        var now = -1;
+        roofWords = function (t) {
+          t = t > 0 ? t : 0; var n = Math.floor(t / EVERY) % SAY.length, u = t % EVERY; if (n !== now) { now = n; mat.map = texs[n]; mat.needsUpdate = true; }
+          /* dark for a moment, a hard flash with a stutter in it, then steady; out just before the next */
+          var a = u < 0.18 ? 0 : u < 0.9 ? 1 + 1.3 * (1 - (u - 0.18) / 0.72) : 1; if (u > 0.3 && u < 0.42) a *= 0.25; if (u > EVERY - 0.22) a = 0;
+          mat.opacity = Math.min(1, a); mat.color.setScalar(Math.max(1, a));
+          scene.userData.roofSay = { word: SAY[n], lit: a > 0, every: EVERY };
+        };
+      })();
       /* 2026-11-27 overnight: the frontage on the river walk as it is at night, a terrace edge, a dark soffit, a run of lit cafe and shop glass with figures in it, not one flat face */
       var frT = new THREE.CanvasTexture(cv(1024, 128, function (g, w, h) { g.fillStyle = '#1a140c'; g.fillRect(0, 0, w, h); g.fillStyle = '#6a5a44'; g.fillRect(0, 0, w, 6); g.fillStyle = '#2a2218'; for (var bx = 0; bx < w; bx += 8) g.fillRect(bx, 6, 2, 12); g.fillStyle = '#0c0a08'; g.fillRect(0, 18, w, 22);
         for (var x = 6; x < w - 30; x += 34 + Math.floor(rnd() * 20)) { var ww = 26 + rnd() * 40, lit = rnd() < 0.8, gr = g.createLinearGradient(0, 44, 0, 116); gr.addColorStop(0, lit ? '#d8a860' : '#3a3024'); gr.addColorStop(1, lit ? '#8a5a2a' : '#1a1610'); g.fillStyle = gr; g.fillRect(x, 44, ww, 72);
@@ -742,6 +767,7 @@ window.addEventListener('error', function (e) { WW_fail((e.message || 'a script 
       });
       var bt = ((t * 2.2 + 60) % 520) - 260, mid = toWorld(L * 0.55, 0, 0); boat.position.set(mid.x - uz * bt, WATER, mid.z + ux * bt); /* across under the deck */
       train.position.x = ((t * 3.2 + 40) % (L + 260)) - 190;
+      if (roofWords) roofWords(t);
       var wt = scene.userData.waterTex; wt.offset.x = t * 0.004; wt.offset.y = t * 0.0016;
     }
   };

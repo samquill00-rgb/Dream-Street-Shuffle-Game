@@ -6945,6 +6945,22 @@ def waterloo_walk_wired(r):
     r.wait_for("() => !document.getElementById('ww-frame')", 15000, "the walk's frame is still over the page after the train")
     r.expect(r.js("() => !document.querySelector('.ww-out-btn, .ww-door')") and r.js("() => !/ww-out-btn|ww-door/.test(document.querySelector('tw-storydata').innerHTML)"), "the Dawn still carries a door to the walk")
 
+@check("bridge-roof-words", "2026-11-30 (Sam, of the lit roof seen from the footbridge on the walk to Waterloo: \"make that flash up saying 'THREE BLUE POSTS', 'FINGERLESS GLOVES' and 'SAVELOY' in order, changing about every 5 seconds\"; \"POSTS not the singular post\"): on the bridge the roof says his three phrases in that order, each for about five seconds, lit for most of it.")
+def bridge_roof_words(r):
+    r.page.goto("http://127.0.0.1:%d/waterloo-walk.html?stage=bridge&mute=1&t=%d" % (r.port, int(time.time())), timeout=90000)
+    r.wait_for("() => !!window.__walk && window.__walk.state().id === 'bridge' && !!window.__walk.scene().userData.roofSay", 60000, "the bridge and its roof words")
+    seen = []; lit = 0; n = 0; t0 = time.time()
+    while time.time() - t0 < 21:
+        q = r.js("() => window.__walk.scene().userData.roofSay"); n += 1; lit += 1 if q["lit"] else 0
+        if not seen or seen[-1][0] != q["word"]: seen.append([q["word"], time.time()])
+        r.page.wait_for_timeout(200)
+    words = [w for w, _ in seen]; want = ["THREE BLUE POSTS", "FINGERLESS GLOVES", "SAVELOY"]
+    i = words.index("THREE BLUE POSTS") if "THREE BLUE POSTS" in words else -1
+    r.expect(i >= 0 and words[i:i + 3] == want[:len(words[i:i + 3])] and len(words) >= 4 and set(words) == set(want), "the roof said %s" % " > ".join(words))
+    gaps = [seen[k + 1][1] - seen[k][1] for k in range(1, len(seen) - 1)]
+    r.expect(gaps and all(4 < g < 6.5 for g in gaps), "the words changed every %s s, not about five" % ", ".join("%.1f" % g for g in gaps))
+    r.expect(lit > n * 0.8, "the words were lit only %d of %d looks" % (lit, n))
+
 @check("double-press-goes-fast", "2026-11-30 (Sam, on the climb: \"make it so you can go left and right on the stairs a bit and also so you can increase your speed\"; \"the fast pace would be if you click the forward button twice. That should also be the case in the waterloo walk\"): on the climb and on the walk to Waterloo, forward pressed twice quickly and held goes at the fast pace, on the keys and on the button; on the stair D carries you well across the flight.")
 def double_press_goes_fast(r):
     for page, hook, name in (("centre-point-climb.html?stage=low", "__climb", "the climb"), ("waterloo-walk.html?stage=strand&mute=1", "__walk", "the walk to Waterloo")):

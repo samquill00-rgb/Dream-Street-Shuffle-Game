@@ -1,3 +1,13 @@
+# STATE AT 30 NOV, LATER: THE CLIMB TO THE ROOF OF CENTRE POINT (read first)
+
+Sam, 30 Nov: "now I have the waterloo walk at the end of the whole game, everything else looks a bit lame ... build me a similar walking simulator for climbing to the roof of centre point to have after the 'climb it' button"; then "much simpler, just climbing up the stairs of a skyscraper and onto the roof".
+
+- **Built and wired, committed, NOT pushed, NOT yet seen by Sam.** `centre-point-climb.html` (one self-contained page, vendor/three, no data or sound files). CLIMB IT at Approach Centre Point now turns to the new passage `Climb Centre Point` [piano-bed] (host script THE CLIMB TO THE ROOF OF CENTRE POINT HOST, beside the Waterloo host), which frames the page and, at `dss:climb-end`, clicks its hidden link: the Alba test, then the Alba as before. A fault, no WebGL or a missing file skips straight on.
+- What it is: the stair built at true height at floors 0 to 3, 16 to 20, 30 to 34 (a blur between), so the stair windows look down on one town from higher each time; night (sodium) at the foot, blue hour in the middle, the Alba's grey mist at the top; the roof door with the day leaking round it opens as you come; the roof (paving, motor room, cradle, masts, pigeons that go as you reach the west parapet) and Oxford Street's lamps running west. About 65 s holding Climb. No sound of its own (the piano bed plays through); no words but the stencilled floor numbers.
+- Dials: `MOODS` (sky, mist, lamp strength per stretch), `SEQ` (which floors are climbed), speeds in `frame` (1.3 flights, 1.55 landings, 2.3 roof), `DEAD`/`STUT` (which stair lamps are out or stutter). Test hook `window.__climb`; `?stage=low|mid|top|roof`, `?at=`, `?auto=1`. The host's `v=` on the frame URL must be bumped when the page changes.
+- Check `centre-point-climb` (proved by planting the link back on the Alba). Also run and passing: chebar-centre-1121, waterloo-walk-wired, fetch-by-play, the centre-point draw-call check. NO full regression run this session.
+- Not covered: real Safari and phones (only headless Chromium at 1440x900); the fault and missing-file ways out (written, not exercised); whether he wants sound (stairwell steps, roof wind: his own recordings, per his rule) or more or fewer floors.
+
 # STATE AT 30 NOV, SESSION CLOSED BY SAM FOR A NEW ONE (read first)
 
 Working tree clean apart from this file; main is level with origin (Sam pushed 793a54b; live walk serves WW_VERSION 74).

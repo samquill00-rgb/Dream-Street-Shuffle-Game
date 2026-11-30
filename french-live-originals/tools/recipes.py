@@ -21,6 +21,16 @@ def bar_pieces(blur=0.0):
     B = E.tone_match(E.cut("rec145_BAR", 102.5, 119.8), REF); D = E.tone_match(E.cut("rec144_BAR", 80.3, 89.8), REF)
     return tuple(E.blur_speech(p, blur, seed=j) for j, p in enumerate((A, B, C, D)))
 
+def coach_pieces(blur=0.0):
+    """2026-11-30 (Sam: "I made some live recordings the other day. They were in the actual real life Coach and Horses"; asked where they
+    should go: "The bar room"): the Coach's bar bed is made from the Coach's own room. The marks were read from the recordings and
+    confirmed by him: rec170 is the bar throughout (a lull at 0:52, a loud close voice from 1:21); rec171 is the bar to 0:55, the gents
+    0:56 to 1:55 (not used here), the bar again 1:56 to 2:50, then out to the street."""
+    A = E.cut("rec170_COACH", 0.5, 50.5); B = E.cut("rec171_COACH", 0.5, 54.5)
+    C = E.cut("rec171_COACH", 117.5, 169.0); D = E.cut("rec170_COACH", 58.0, 80.0)
+    k = 10 ** (-0.64 / 20)  # the Coach files are a little hotter than the French's: trimmed so the laid ring sits where the French material sat (-15.0 dB rms), and the floor keeps its place
+    return tuple(E.blur_speech(p * k, blur, seed=j) for j, p in enumerate((A, B, C, D)))
+
 def place_spread(rng, count, n, min_gap):
     pos = []; tries = 0
     while len(pos) < count:
@@ -145,7 +155,7 @@ def outside():
 
 # ------------------------------------------------------------------ three indoor soundscapes from the same material
 def busy_bar():
-    print("busy bar (Coach)"); A, B, C, D = bar_pieces(SPEECH_BLUR["busy_bar"]); r = E.Ring(92.0)
+    print("busy bar (Coach)"); A, B, C, D = coach_pieces(SPEECH_BLUR["busy_bar"]); r = E.Ring(140.0)  # 2026-11-30: the real Coach, was bar_pieces (the French) on a 92 s ring
     E.body(r, [A, B, C, D], xf=3.0, pans=[-0.35, -0.25], gain=1.0)
     up = [speed(p, 33, 32) for p in (C, D, A, B)]          # ~3% faster/higher: other voices
     E.body(r, up, xf=3.0, start=r.n // 3, pans=[0.35, 0.25], gain=0.75)

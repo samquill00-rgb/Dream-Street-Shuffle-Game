@@ -43,7 +43,7 @@ AUDIO_EMBEDS = [
     ("__DSS_PILLARS_DATA_URI__",     "indoor-warm-pub-floor.m4a",                            "audio/mp4"),   # 2026-10-18: Sam's French recordings layered as a warm panelled pub over the generated bed (french-live-originals/layered-with-floor/); generated the-pillars-pub-ambience.m4a stays on disk
     ("__DSS_PIANO_DATA_URI__",       "piano-eoin-roe.mp3",                             "audio/mpeg"),
     ("__DSS_GENTS_DATA_URI__",       "the-gents-french-layered.m4a",                   "audio/mp4"),   # 2026-10-17: Sam's recording of the French's gents, layered into a seamless 64 s loop (polished single-take in french-live-originals/polished/, generated bed the-gents-coach-toilet.mp3)
-    ("__DSS_COACH_NIGHT_DATA_URI__", "indoor-busy-bar-floor.m4a",                            "audio/mp4"),   # 2026-10-18: Sam's French recordings layered as a busy bar; generated the-coach-night-ambience.m4a stays on disk
+    ("__DSS_COACH_NIGHT_DATA_URI__", "indoor-busy-bar-floor.m4a",                            "audio/mp4"),   # 2026-11-30: now made from Sam's recordings in the real Coach and Horses (coach-live-originals/), same recipe; 2026-10-18: Sam's French recordings layered as a busy bar; generated the-coach-night-ambience.m4a stays on disk
     ("__DSS_SOHO_DAWN_DATA_URI__",   "the-soho-dawn-ambience.m4a",                     "audio/mp4"),
     ("__DSS_GREEN_SEA_DATA_URI__",   "the-green-sea-cafe-ambience.m4a",                "audio/mp4"),
     ("__DSS_GREEN_SEA_MUSIC_DATA_URI__", "green-sea-music.m4a",                        "audio/mp4"),   # 2026-11-14: Sam's own guitar piece for the Green Sea (green-sea-originals/New guitar fill.mp3), 1.6 dB down, 16 bars at 120; the approach, LINE 2 and LINE 2 Oxford

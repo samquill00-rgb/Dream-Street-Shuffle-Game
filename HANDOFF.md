@@ -1,3 +1,13 @@
+# STATE AT 30 NOV, OVERNIGHT: THE COACH'S OWN BAR SOUND, AND THE FULL REGRESSION (read first)
+
+Sam went to bed with: "can you finish this and run all the checks etc."; "keep doing and don't ask me because I will be asleep".
+
+- **The Coach and Horses bar now sounds like the Coach and Horses.** Sam recorded in the real pub on 26 Nov (three files; the map of what is where is in memory `project_coach_recordings`, confirmed by him: "Yes to all three, the burst is the hand dryer"). Asked where they go, he picked the bar room only. Bed `coach-bar` (indoor-busy-bar-floor.m4a) is rebuilt from the bar stretches of those recordings by the French bed's own recipe (`coach_pieces` in french-live-originals/tools/recipes.py): speech blurred so no words carry, same glasses and laughs, same floor, same -40 LUFS; loop 140 s (was 92). Committed 39e901b, NOT pushed, NOT heard by him.
+- **The gents, the walk out and the street in those recordings are NOT used**: he did not pick them. The gents still plays the French stand-in.
+- **The three raw files are in `coach-live-originals/` on disk and NOT committed**: they hold other drinkers' talk in the clear. Whether they go into the public repository is his to say.
+- **Full regression overnight: 324 of 325, then the one failure fixed.** `n25-room-through-the-wheel` failed, and on its own failed about one run in three. Cause, in the game and not the test: in a room, the opening words pressed away before the haunt box had faded in (about 2.5 s) hid the box for good, and the gold wheel waits for the box to be seen, so that haunt never drew its wheel. Fix: in THE GATE FLASH, words put away count as the box read (`.dss-room-prose-away`). The check now waits for the wheel before it samples and says why if it never comes. 12 of 12 after the fix (was 8 of 12 before). The haunt, wheel, n25 and room checks were rerun after it; the other 321 were not rerun after this one-line change.
+- Not covered: real Safari and phones; the climb's fault and missing-file ways out; the piano loop mark (34.3 s, read from loudness) and the new Coach bed, neither heard by him yet.
+
 # STATE AT 30 NOV, LATER: THE CLIMB TO THE ROOF OF CENTRE POINT (read first)
 
 Sam, 30 Nov: "now I have the waterloo walk at the end of the whole game, everything else looks a bit lame ... build me a similar walking simulator for climbing to the roof of centre point to have after the 'climb it' button"; then "much simpler, just climbing up the stairs of a skyscraper and onto the roof".

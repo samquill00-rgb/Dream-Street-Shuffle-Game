@@ -6945,6 +6945,49 @@ def waterloo_walk_wired(r):
     r.wait_for("() => !document.getElementById('ww-frame')", 15000, "the walk's frame is still over the page after the train")
     r.expect(r.js("() => !document.querySelector('.ww-out-btn, .ww-door')") and r.js("() => !/ww-out-btn|ww-door/.test(document.querySelector('tw-storydata').innerHTML)"), "the Dawn still carries a door to the walk")
 
+@check("centre-point-climb", "2026-11-30 (Sam: \"now I have the waterloo walk at the end of the whole game, everything else looks a bit lame ... build me a similar walking simulator for climbing to the roof of centre point to have after the 'climb it' button\"; \"just climbing up the stairs of a skyscraper and onto the roof\"): CLIMB IT at Centre Point lays the climb over the page; holding Climb takes you up the stair; the stair is met again high in the tower; the roof door opens and you stand on the roof at the tower's height; at the roof's edge the page turns to the Alba and the frame goes. Proved by planting CLIMB IT's link back on the Alba (no frame).")
+def centre_point_climb(r):
+    if SWAPS: scratch_passage(r, "T-nothing", "")
+    r.go("Approach Centre Point", wait=5000)
+    r.wait_for("() => { var b = document.querySelector('.dss-climb-button'); return !!b && +getComputedStyle(b).opacity > 0.3; }", 30000, "CLIMB IT at Centre Point")
+    r.js("() => document.querySelector('.dss-climb-button').click()")
+    r.wait_for("() => !!document.getElementById('cpc-frame')", 15000, "the climb's frame after CLIMB IT")
+    r.expect(r.pn() == "Climb Centre Point", "the page under the climb is %r" % r.pn())
+    t0 = time.time(); fr = None
+    while time.time() - t0 < 60:
+        fr = next((f for f in r.page.frames if "centre-point-climb.html" in f.url), None)
+        try:
+            if fr and fr.evaluate("() => !!window.__climb"): break
+        except Exception:
+            pass
+        r.page.wait_for_timeout(500)
+    r.expect(fr is not None and fr.evaluate("() => !!window.__climb"), "the climb did not load in its frame")
+    r.expect(not fr.evaluate("() => !!window.CPC_ENDED"), "the climb ended as soon as it loaded (a fault, or no picture)")
+    st = fr.evaluate("() => window.__climb.state()")
+    r.expect(st["id"] == "low" and st["y"] < 3 and not st["done"], "the climb did not open at the foot of the stair (%s, eye at %.1f m)" % (st["id"], st["y"]))
+    # the picture is not blank or black: the stair's lamps are in it
+    lum = fr.evaluate("() => { var c = window.__climb, gl = c.renderer.getContext(); c.renderer.render(c.scene, c.cam); var w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(4 * 64), hi = 0, sum = 0; for (var i = 0; i < 64; i++) { var b = new Uint8Array(4); gl.readPixels(Math.floor(w * (0.1 + 0.8 * (i % 8) / 7)), Math.floor(h * (0.1 + 0.8 * Math.floor(i / 8) / 7)), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); var v = b[0] + b[1] + b[2]; sum += v; if (v > hi) hi = v; } return { hi: hi, mean: sum / 64 }; }")
+    r.expect(lum["hi"] > 60 and lum["mean"] > 6, "the stair is drawn black (brightest of 64 samples %d, mean %.1f)" % (lum["hi"], lum["mean"]))
+    # hold Climb: you go up
+    fr.evaluate("() => window.__climb.auto(true)"); r.page.wait_for_timeout(4000)
+    st2 = fr.evaluate("() => window.__climb.state()")
+    r.expect(st2["s"] > st["s"] + 2 and st2["y"] > st["y"] + 1, "holding Climb did not take you up the stair (%.1f m along, eye at %.1f m)" % (st2["s"], st2["y"]))
+    # the stair again, high in the tower
+    fr.evaluate("() => { window.__climb.auto(false); window.__climb.enter(1); }"); r.page.wait_for_timeout(600)
+    mid = fr.evaluate("() => window.__climb.state()")
+    r.expect(mid["id"] == "mid" and 50 < mid["y"] < 70, "the second stretch is not on the middle floors (%s, eye at %.1f m)" % (mid["id"], mid["y"]))
+    # to the head of the last flight, then on foot through the roof door to the edge
+    fr.evaluate("() => { var c = window.__climb; c.enter(2); c.at(c.state().top - 3); c.auto(true); }")
+    t0 = time.time(); out = None
+    while time.time() - t0 < 30:
+        out = fr.evaluate("() => window.__climb.state()")
+        if out["s"] > out["door"] + 2: break
+        r.page.wait_for_timeout(400)
+    r.expect(out["s"] > out["door"] + 2 and out["doorOpen"] > 0.9, "you did not come out through the roof door (%.1f m along, door at %.1f, open %.2f)" % (out["s"], out["door"], out["doorOpen"]))
+    r.expect(abs(out["y"] - (out["roof"] + 1.62)) < 0.25 and out["roof"] > 100, "on the roof the eye is at %.1f m (the roof is at %.1f)" % (out["y"], out["roof"]))
+    r.wait_for("() => /^Alba (Complete|Incomplete)$/.test(((document.getElementById('dss-pn') || {}).textContent || '').trim())", 60000, "the Alba after the roof's edge")
+    r.wait_for("() => !document.getElementById('cpc-frame')", 15000, "the climb's frame is still over the page after the roof")
+
 @check("waterloo-arch-at-an-angle", "2026-11-29 (Sam: \"The biggest problem with the walk to waterloo is that the angle of approach is totally wrong. You approach the steps at an angle from the north and the steps aren't directly in front of you\"): on York Road the Victory Arch stands ahead to the right, turned well away from square and not hidden by the glass block; the path bends round, and the last metres climb the steps square to the arch")
 def waterloo_arch_at_an_angle(r):
     r.page.goto("http://127.0.0.1:%d/waterloo-walk.html?stage=arch&mute=1&t=%d" % (r.port, int(time.time())), timeout=90000)

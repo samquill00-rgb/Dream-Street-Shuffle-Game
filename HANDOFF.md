@@ -1,8 +1,11 @@
-# 29 NOV, AFTERNOON-EVENING (Sam out for a few hours: "the angle of approach is totally wrong ... can you run the checks again and again to find all the fixes you need")
+# STATE AT 30 NOV, SESSION CLOSED BY SAM FOR A NEW ONE (read first)
 
-- York Road to the Victory Arch re-staged (commit 793a54b): the arch is ahead-right, turned ~60 degrees as on the OSM map and his IMG_2592; the path bends onto the steps and climbs square between the middle and right rails; front floodlit. WW_VERSION 74. Check waterloo-arch-at-an-angle (planted twice).
-- Full regression run 1 (from 18:06): 322 of 322 passed in 9834 s, no retries, nothing to fix.
-- Run 2 started straight after to catch anything intermittent.
+Working tree clean apart from this file; main is level with origin (Sam pushed 793a54b; live walk serves WW_VERSION 74).
+
+- **Walk to Waterloo, York Road to the Victory Arch** (Sam, 29 Nov: "the angle of approach is totally wrong. You approach the steps at an angle from the north and the steps aren't directly in front of you"). Re-staged in 793a54b, `waterloo-walk-waterloo.js` buildArch(): the station front sits ahead-right, turned about 60 degrees (AROT -1.05 about AX 12, AZ -63) as on the OSM map and his photograph IMG_2592; the path bends onto the steps and climbs them square between the middle and right-hand brass rails (lane offset LN 2.75); front floodlit (emissive) since side-on the west wing went black; railway viaduct ends short of that wing (x -86). Check `waterloo-arch-at-an-angle` (planted twice: square-on original and an AX 19 placement where the glass block hid the arch).
+- **Open: Sam's verdict on the new approach.** Not yet seen by him. Link: https://www.samquill.com/Dream-Street-Shuffle-Game/waterloo-walk.html?stage=arch (hard-refresh). If he wants it turned more or less, AROT and AX/AZ are the dials; the check's thresholds (off > 0.08 rad and to the right at the start, square at the top) may need moving with them.
+- **Regression:** two full runs on 29 Nov, both 322 of 322 (about 2h45m each, no retries). Nothing outstanding.
+- Still owed, needs his say-so: the scratch folder in git history (section below).
 
 # SAVED FOR LATER, 27 NOV (Sam: "save it for a bit ... I'll send to him now and fix everything tomorrow")
 

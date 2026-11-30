@@ -6901,11 +6901,18 @@ def n25_room_through_the_wheel(r):
     r.room_ready("cb")
     pt = r.js("() => window.__dssRooms.cb.point('JEFFREY BERNARD')")
     log = []
+    t0 = time.time()
+    try:   # 2026-11-30: the wheel waits for the page's cards to clear, so it can come up after the 2.5 s this samples (one run in four it did, and nothing was proved); wait for it, then sample
+        r.page.wait_for_function("() => !!document.getElementById('dss-gate-flash')", timeout=15000, polling=50)
+    except Exception:
+        pass
+    waited = time.time() - t0
+    why = "" if waited < 14 else r.js("""() => { var b = [].filter.call(document.querySelectorAll('.haunt-box'), function (x) { return !x.closest('.dss-ghost'); }); return JSON.stringify({ boxes: b.map(function (x) { var c = getComputedStyle(x); return [x.getAttribute('data-dss-gate'), x.getClientRects().length, c.visibility, c.opacity, c.display, (x.querySelector('.haunt-work') || {}).textContent, (x.querySelector('.haunt-progress') || {}).textContent, (function () { var o = [], e = x; while (e && e.nodeType === 1) { o.push(e.tagName + '.' + (e.className || '') + '#' + (e.id || '') + ':' + getComputedStyle(e).visibility + '/' + (e.style.visibility || '') + '/' + (e.getAttribute('style') || '').slice(0, 80)); e = e.parentNode; } return o; })()]; }), gen: window._passageGen, busy: !!(window.dssOverlayBusy && window.dssOverlayBusy()), slips: [].map.call(document.querySelectorAll('.dss-hint-slip'), function (c) { return c.className; }), tut: localStorage.getItem('dssHauntNotebookTut'), dialog: !!document.querySelector('tw-dialog') }); }""")
     for i in range(10):
         r.page.mouse.move(pt[0] + (i % 2), pt[1]); r.page.wait_for_timeout(250)
         log.append(((r.js("() => document.querySelector('#cb-wrap canvas').style.cursor") or "-")[0], r.js("() => !!document.getElementById('dss-gate-flash')")))
     under = [c for c, f in log if f]
-    r.info = "pointer over JEFFREY each 250 ms (cursor, wheel up): %r" % log
+    r.info = "waited %.1f s for the wheel; pointer over JEFFREY each 250 ms (cursor, wheel up): %r %s" % (waited, log, why)
     r.expect(under, "the gold wheel was never up, so nothing is proved")
     r.expect(all(c == "p" for c in under[1:]), "with the gold wheel still up the room's objects do not answer the pointer (%r)" % log)
     r.page.unroute("**/*")

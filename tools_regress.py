@@ -6945,6 +6945,26 @@ def waterloo_walk_wired(r):
     r.wait_for("() => !document.getElementById('ww-frame')", 15000, "the walk's frame is still over the page after the train")
     r.expect(r.js("() => !document.querySelector('.ww-out-btn, .ww-door')") and r.js("() => !/ww-out-btn|ww-door/.test(document.querySelector('tw-storydata').innerHTML)"), "the Dawn still carries a door to the walk")
 
+@check("double-press-goes-fast", "2026-11-30 (Sam, on the climb: \"make it so you can go left and right on the stairs a bit and also so you can increase your speed\"; \"the fast pace would be if you click the forward button twice. That should also be the case in the waterloo walk\"): on the climb and on the walk to Waterloo, forward pressed twice quickly and held goes at the fast pace, on the keys and on the button; on the stair D carries you well across the flight.")
+def double_press_goes_fast(r):
+    for page, hook, name in (("centre-point-climb.html?stage=low", "__climb", "the climb"), ("waterloo-walk.html?stage=strand&mute=1", "__walk", "the walk to Waterloo")):
+        r.page.goto("http://127.0.0.1:%d/%s&t=%d" % (r.port, page, int(time.time())), timeout=90000)
+        r.wait_for("() => !!window.%s" % hook, 60000, name)
+        r.page.wait_for_timeout(2500)
+        sp = "() => window.%s.state().speed" % hook
+        r.page.keyboard.down("w"); r.page.wait_for_timeout(1300); one = r.js(sp); r.page.keyboard.up("w"); r.page.wait_for_timeout(1400)
+        r.page.keyboard.down("w"); r.page.wait_for_timeout(80); r.page.keyboard.up("w"); r.page.wait_for_timeout(80); r.page.keyboard.down("w"); r.page.wait_for_timeout(1300); two = r.js(sp); r.page.keyboard.up("w"); r.page.wait_for_timeout(1400)
+        r.expect(one > 0.8 and two > one * 1.35, "on %s forward twice on the keys went %.2f m/s against %.2f held once" % (name, two, one))
+        r.page.keyboard.down("w"); r.page.wait_for_timeout(1300); again = r.js(sp); r.page.keyboard.up("w"); r.page.wait_for_timeout(1400)
+        r.expect(again < one * 1.2, "on %s a single press after a fast one still went fast (%.2f m/s against %.2f)" % (name, again, one))
+        b = r.js("() => { var q = document.getElementById('walk').getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; }")
+        r.page.mouse.move(b["x"], b["y"]); r.page.mouse.down(); r.page.wait_for_timeout(1300); bone = r.js(sp); r.page.mouse.up(); r.page.wait_for_timeout(1400)
+        r.page.mouse.down(); r.page.wait_for_timeout(80); r.page.mouse.up(); r.page.wait_for_timeout(80); r.page.mouse.down(); r.page.wait_for_timeout(1300); btwo = r.js(sp); r.page.mouse.up(); r.page.wait_for_timeout(600)
+        r.expect(bone > 0.8 and btwo > bone * 1.35, "on %s the button pressed twice went %.2f m/s against %.2f held once" % (name, btwo, bone))
+        if hook == "__climb":
+            r.page.keyboard.down("d"); r.page.wait_for_timeout(1500); lat = r.js("() => window.__climb.state().lat"); r.page.keyboard.up("d")
+            r.expect(lat > 0.3, "on the stair D carried you only %.2f m across" % lat)
+
 @check("centre-point-climb", "2026-11-30 (Sam: \"now I have the waterloo walk at the end of the whole game, everything else looks a bit lame ... build me a similar walking simulator for climbing to the roof of centre point to have after the 'climb it' button\"; \"just climbing up the stairs of a skyscraper and onto the roof\"): CLIMB IT at Centre Point lays the climb over the page; holding Climb takes you up the stair; the stair is met again high in the tower; the roof door opens and you stand on the roof at the tower's height; at the roof's edge the page turns to the Alba and the frame goes. Proved by planting CLIMB IT's link back on the Alba (no frame).")
 def centre_point_climb(r):
     if SWAPS: scratch_passage(r, "T-nothing", "")
@@ -6963,6 +6983,9 @@ def centre_point_climb(r):
         r.page.wait_for_timeout(500)
     r.expect(fr is not None and fr.evaluate("() => !!window.__climb"), "the climb did not load in its frame")
     r.expect(not fr.evaluate("() => !!window.CPC_ENDED"), "the climb ended as soon as it loaded (a fault, or no picture)")
+    r.page.wait_for_timeout(2500)
+    beds = r.js("() => { var a = window.dssAudio; return { climb: !!(a && a.bedPlaying('piano-climb')), whole: !!(a && a.bedPlaying('piano-eoin')), street: !!(a && a.bedPlaying('soho-street')) }; }")
+    r.expect(beds["climb"] and not beds["whole"] and not beds["street"], "under the climb the piano's first part should play alone (first part %s, whole piece %s, street %s)" % (beds["climb"], beds["whole"], beds["street"]))
     st = fr.evaluate("() => window.__climb.state()")
     r.expect(st["id"] == "low" and st["y"] < 3 and not st["done"], "the climb did not open at the foot of the stair (%s, eye at %.1f m)" % (st["id"], st["y"]))
     # the picture is not blank or black: the stair's lamps are in it
@@ -6977,7 +7000,11 @@ def centre_point_climb(r):
     mid = fr.evaluate("() => window.__climb.state()")
     r.expect(mid["id"] == "mid" and 50 < mid["y"] < 70, "the second stretch is not on the middle floors (%s, eye at %.1f m)" % (mid["id"], mid["y"]))
     # to the head of the last flight, then on foot through the roof door to the edge
-    fr.evaluate("() => { var c = window.__climb; c.enter(2); c.at(c.state().top - 3); c.auto(true); }")
+    fr.evaluate("() => window.__climb.enter(2)")   # the last stretch loads the game's view under the picture; in play it has the whole of that stretch to come up
+    t0 = time.time()
+    while time.time() - t0 < 40 and not fr.evaluate("() => window.__climb.state().vista.ready"): r.page.wait_for_timeout(400)
+    r.expect(fr.evaluate("() => window.__climb.state().vista.ready"), "the game's view of Oxford Street did not load under the climb's last stretch")
+    fr.evaluate("() => { var c = window.__climb; c.at(c.state().top - 3); c.auto(true); }")
     t0 = time.time(); out = None
     while time.time() - t0 < 30:
         out = fr.evaluate("() => window.__climb.state()")
@@ -6986,7 +7013,12 @@ def centre_point_climb(r):
     r.expect(out["s"] > out["door"] + 2 and out["doorOpen"] > 0.9, "you did not come out through the roof door (%.1f m along, door at %.1f, open %.2f)" % (out["s"], out["door"], out["doorOpen"]))
     r.expect(abs(out["y"] - (out["roof"] + 1.62)) < 0.25 and out["roof"] > 100, "on the roof the eye is at %.1f m (the roof is at %.1f)" % (out["y"], out["roof"]))
     r.wait_for("() => /^Alba (Complete|Incomplete)$/.test(((document.getElementById('dss-pn') || {}).textContent || '').trim())", 60000, "the Alba after the roof's edge")
+    r.expect(out["vista"]["use"] is True, "the roof did not take the game's own view of Oxford Street (%r)" % out["vista"])
+    end = fr.evaluate("() => { var s = window.__climb.state(), f = document.getElementById('vistaf'); return { on: s.vista.on, settle: s.vista.settle, gone: document.getElementById('view').classList.contains('gone'), src: f.getAttribute('src') || '', three: !!(f.contentWindow && f.contentWindow.THREE) }; }") if not fr.is_detached() else None
     r.wait_for("() => !document.getElementById('cpc-frame')", 15000, "the climb's frame is still over the page after the roof")
+    r.expect(end is None or (end["on"] and "oxford-street-from-centre-point-3d-static.html" in end["src"] and end["three"]), "at the roof's edge the view was not the game's Oxford Street page (%r)" % end)
+    beds = r.js("() => { var a = window.dssAudio; return { climb: !!(a && a.bedPlaying('piano-climb')), whole: !!(a && a.bedPlaying('piano-eoin')) }; }")
+    r.expect(beds["whole"] and not beds["climb"], "on the Alba the whole piano should play and the climb's loop be gone (whole %s, loop %s)" % (beds["whole"], beds["climb"]))
 
 @check("waterloo-arch-at-an-angle", "2026-11-29 (Sam: \"The biggest problem with the walk to waterloo is that the angle of approach is totally wrong. You approach the steps at an angle from the north and the steps aren't directly in front of you\"): on York Road the Victory Arch stands ahead to the right, turned well away from square and not hidden by the glass block; the path bends round, and the last metres climb the steps square to the arch")
 def waterloo_arch_at_an_angle(r):

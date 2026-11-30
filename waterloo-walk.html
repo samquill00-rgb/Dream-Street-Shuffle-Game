@@ -42,7 +42,7 @@
 <canvas id="view"></canvas>
 <div id="veil"></div>
 <div id="film-v"></div><div id="film-g"></div>
-<div id="hint">Hold W to walk: Shift to stride, S to stroll. A and D move you across. Drag to look around.</div>
+<div id="hint">Hold W to walk: press it twice and hold to stride, S to stroll. A and D move you across. Drag to look around.</div>
 <button id="walk" type="button">Walk</button>
 <div id="fault"></div>
 <div id="ask"><p></p><span></span></div>
@@ -59,7 +59,7 @@
 <script>
 /* The page and its stage files must be one matched set: a new page with an older cached stage file fails at load and leaves the
    screen black. On a local server every load fetches them afresh; anywhere else they carry the page's version. */
-var WW_VERSION = '74';
+var WW_VERSION = '75';
 (function () {
   var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === 'file:', q = '?v=' + WW_VERSION + (local ? '-' + Date.now() : '');
   ['waterloo-walk-data.js', 'waterloo-walk-alley.js', 'waterloo-walk-chx.js', 'waterloo-walk-waterloo.js'].forEach(function (f) { document.write('<script src="' + f + q + '"><\/script>'); });
@@ -859,14 +859,16 @@ window.addEventListener('error', function (e) { WW_fail((e.message || 'a script 
   if (Q.get('at') != null) st.s = S0 + (S1 - S0) * parseFloat(Q.get('at'));
   window.addEventListener('resize', size);
 
-  if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) { coarse = true; document.getElementById('hint').textContent = 'Hold Walk, and slide up or down for pace. Drag to look: you drift the way you look.'; }
+  if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) { coarse = true; document.getElementById('hint').textContent = 'Hold Walk: tap it twice and hold to stride, or slide up or down for pace. Drag to look: you drift the way you look.'; }
   function wantWalk() { return auto || keys.w || keys.arrowup || keys[' '] || st.btn; }
-  window.addEventListener('keydown', function (e) { keys[e.key.toLowerCase()] = true; if (e.key === ' ' || e.key.indexOf('Arrow') === 0) e.preventDefault(); });
-  window.addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = false; });
-  window.addEventListener('blur', function () { keys = {}; st.btn = false; btn.classList.remove('on'); });
-  btn.addEventListener('pointerdown', function (e) { st.btn = true; st.btnY = e.clientY; st.btnPace = 1; btn.classList.add('on'); btn.setPointerCapture(e.pointerId); e.preventDefault(); });
+  /* 2026-11-30 (Sam: "the fast pace would be if you click the forward button twice"): press forward twice quickly and hold, on the keys or the button, and you go at the fast pace until you let go */
+  var run = false, fwdAt = 0, btnAt = 0; function isFwd(k) { return k === 'w' || k === 'arrowup' || k === ' '; }
+  window.addEventListener('keydown', function (e) { var k = e.key.toLowerCase(); if (isFwd(k) && !e.repeat && !keys[k]) { var n = performance.now(); run = n - fwdAt < 400; fwdAt = n; } keys[k] = true; if (e.key === ' ' || e.key.indexOf('Arrow') === 0) e.preventDefault(); });
+  window.addEventListener('keyup', function (e) { var k = e.key.toLowerCase(); keys[k] = false; if (isFwd(k) && !(keys.w || keys.arrowup || keys[' '])) run = false; });
+  window.addEventListener('blur', function () { keys = {}; run = false; st.btn = false; btn.classList.remove('on'); });
+  btn.addEventListener('pointerdown', function (e) { var n = performance.now(); st.btnRun = n - btnAt < 400; btnAt = n; st.btn = true; st.btnY = e.clientY; st.btnPace = 1; btn.classList.add('on'); btn.setPointerCapture(e.pointerId); e.preventDefault(); });
   btn.addEventListener('pointermove', function (e) { if (st.btn) st.btnPace = Math.max(0.5, Math.min(1.6, 1 - (e.clientY - st.btnY) / 90)); }); /* slide up to stride, down to stroll */
-  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { btn.addEventListener(n, function () { st.btn = false; btn.classList.remove('on'); }); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { btn.addEventListener(n, function () { st.btn = false; st.btnRun = false; btn.classList.remove('on'); }); });
   var drag = null;
   canvas.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, yaw: st.yaw, pitch: st.pitch }; canvas.classList.add('drag'); canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', function (e) {
@@ -906,7 +908,7 @@ window.addEventListener('error', function (e) { WW_fail((e.message || 'a script 
     if (sized !== window.innerWidth + 'x' + window.innerHeight) size();
     var dt = Math.min(0.05, (now - last) / 1000); last = now; st.t += dt;
     var want = wantWalk() && !st.done;
-    var pace = keys.shift ? 1.6 : (keys.s || keys.arrowdown) ? 0.5 : st.btn ? (st.btnPace || 1) : 1; /* stride, stroll, or the button's slide */
+    var pace = (keys.shift || run || st.btnRun) ? 1.6 : (keys.s || keys.arrowdown) ? 0.5 : st.btn ? (st.btnPace || 1) : 1; /* stride, stroll, or the button's slide */
     st.speed += ((want ? BASE * pace : 0) - st.speed) * Math.min(1, dt * 4);
     if (st.speed > 0.05 && !hint.classList.contains('gone')) hint.classList.add('gone');
     if (cur.st.ride) { st.speed = 0; st.s += dt; } /* a ride runs on the clock */

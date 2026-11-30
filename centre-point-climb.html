@@ -9,6 +9,12 @@
   body { font-family: Georgia, 'Times New Roman', serif; color: #e9dfc8; -webkit-user-select: none; user-select: none; }
   #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
   #view.drag { cursor: grabbing; }
+  /* the game's own view of Oxford Street from Centre Point, lying under the picture; at the roof's west edge the sky and town of this page are taken away and it shows */
+  #vista { position: fixed; inset: 0; overflow: hidden; background: linear-gradient(#717378 0%, #8f8f92 30%, #9a9a9b 44%, #3a3a3c 62%, #151518 100%); }
+  #vista iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+  #vista.settle iframe { transition: transform 2.6s ease; }
+  #view.gone { opacity: 0; transition: opacity 2.6s ease; }
+  #sweep { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 55%, #9c9c9e 0%, #8f8f92 60%, #85868a 100%); }
   #veil { position: fixed; inset: 0; background: #000; opacity: 1; pointer-events: none; transition: opacity 2.2s ease; }
   #veil.clear { opacity: 0; }
   #walk { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); padding: 13px 34px; font: inherit; font-size: 17px; letter-spacing: .08em;
@@ -29,10 +35,12 @@
 </style>
 </head>
 <body>
+<div id="vista"><iframe id="vistaf" tabindex="-1" title="Oxford Street from Centre Point"></iframe></div>
 <canvas id="view"></canvas>
+<div id="sweep"></div>
 <div id="veil"></div>
 <div id="film-v"></div><div id="film-g"></div>
-<div id="hint">Hold W to climb: Shift to hurry, S to go slowly. Drag to look around.</div>
+<div id="hint">Hold W to climb: press it twice and hold to hurry. A and D move you across. Drag to look around.</div>
 <button id="walk" type="button">Climb</button>
 <div id="fault"></div>
 
@@ -47,7 +55,7 @@
 /* The climb to the roof of Centre Point (2026-11-30, Sam: "build me a similar walking simulator for climbing to the roof of centre point to have
    after the 'climb it' button ... just climbing up the stairs of a skyscraper and onto the roof"). One page, like the walk to Waterloo: you hold
    Walk and the stair carries you. The stair is built at its true height at three places in the tower (the ground, the seventeenth floor, the
-   thirty-first), with a blur between, so the town in the stair windows is the same town seen from higher each time; the night goes to a grey
+   thirty-second), with a blur between, so the town in the stair windows is the same town seen from higher each time; the night goes to a grey
    dawn on the way up, the dawn the Alba opens on. Then the roof door, and the roof. No words anywhere but the floor numbers.
    Framed in the game with ?embed=1; when the climb is over the page sends dss:climb-end. Nothing fails silently: framed, a fault ends the climb
    so the game goes on; alone, it is written on the screen. Test hook window.__climb; ?stage=low|mid|top|roof, ?at=, ?auto=1. */
@@ -102,24 +110,25 @@ window.addEventListener('error', function (e) { CPC_fail((e.message || 'a script
   }
   /* the stretches climbed, a blur between each */
   var SEQ = [
-    { id: 'low', from: -0.45, to: 2 * LF - Math.PI * LANE - 0.2, mood: 0 },
-    { id: 'mid', from: 17 * LF - Math.PI * LANE - 1.7, to: 19 * LF - Math.PI * LANE - 0.2, mood: 1 },
-    { id: 'top', from: 31 * LF - Math.PI * LANE - 1.7, to: S_END, mood: 2 }
+    { id: 'low', from: -0.45, to: 1 * LF - Math.PI * LANE - 0.2, mood: 0 },
+    { id: 'mid', from: 17 * LF - Math.PI * LANE - 1.7, to: 18 * LF - Math.PI * LANE - 0.2, mood: 1 },
+    { id: 'top', from: 32 * LF - Math.PI * LANE - 1.7, to: S_END, mood: 2 }
   ];
   /* the hour at each: the sky overhead and at the skyline, the first light in the east, the mist, how much day is on the town and how much of
      its lamplight is left, the stars, the sky's light on the roof */
   var MOODS = [
     { top: 0x04060b, hor: 0x1c130c, glow: 0x000000, fog: 0x1c130c, dens: 0.0019, day: 0.03, night: 1.0, star: 1.0, sky: 0.0, skyCol: 0x000000, win: 0xff9a4c, winI: 1.0, exp: 0.95, bloom: [0.7, 0.6, 0.72] },
     { top: 0x0a1424, hor: 0x263040, glow: 0x2c1c1c, fog: 0x263040, dens: 0.0024, day: 0.17, night: 0.95, star: 0.4, sky: 0.0, skyCol: 0x000000, win: 0x6f90cc, winI: 0.7, exp: 0.95, bloom: [0.6, 0.6, 0.74] },
-    { top: 0x5a5e68, hor: 0x72737a, glow: 0x66503a, fog: 0x72737a, dens: 0.0036, day: 0.5, night: 1.0, star: 0.0, sky: 1.0, skyCol: 0x969aa4, win: 0xb4bccb, winI: 1.5, exp: 0.9, bloom: [0.42, 0.55, 0.82] }
+    { top: 0x74757b, hor: 0x8f8f92, glow: 0x4a3a2a, fog: 0x8f8f92, dens: 0.0036, day: 0.55, night: 1.0, star: 0.0, sky: 1.0, skyCol: 0xa2a4aa, win: 0xb4bccb, winI: 1.5, exp: 0.9, bloom: [0.42, 0.55, 0.82] }
   ];
 
   /* ---------- renderer ---------- */
-  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, powerPreference: 'high-performance' });
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, alpha: true, powerPreference: 'high-performance' }); renderer.setClearColor(0x000000, 0);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
   var scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x1c130c, 0.0019);
+  var skyG = new THREE.Group(), townG = new THREE.Group(); scene.add(skyG, townG); /* the sky, and the town below: each can be taken away */
   var camera = new THREE.PerspectiveCamera(64, 1, 0.1, 6000);
   var rt = new THREE.WebGLRenderTarget(4, 4, { stencilBuffer: true }); /* 24-bit depth: the default target is 16 */
   var composer = new THREE.EffectComposer(renderer, rt);
@@ -376,14 +385,14 @@ window.addEventListener('error', function (e) { CPC_fail((e.message || 'a script
       vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: 'varying vec3 vP; uniform vec3 uTop; uniform vec3 uHor; uniform vec3 uGlow; void main(){ vec3 d = normalize(vP); float h = max(d.y, 0.0); vec3 c = mix(uHor, uTop, pow(h, 0.5));' +
         ' float e = pow(max(0.0, dot(normalize(vec3(d.x, d.y * 2.6, d.z)), vec3(1.0, 0.0, 0.0))), 5.0); c += uGlow * e * (1.0 - smoothstep(0.0, 0.5, h)); gl_FragColor = vec4(c, 1.0); }'
-    })); dome.renderOrder = -10; dome.frustumCulled = false; scene.add(dome); FX.push(function () { dome.position.copy(camera.position); });
+    })); dome.renderOrder = -10; dome.frustumCulled = false; skyG.add(dome); FX.push(function () { dome.position.copy(camera.position); });
     var sp = [], ss = [], i;
     for (i = 0; i < 1100; i++) { var a = rnd() * 6.283, y = 0.06 + rnd() * 0.94, rr = Math.sqrt(1 - y * y); sp.push(Math.cos(a) * rr * 4800, y * 4800, Math.sin(a) * rr * 4800); ss.push(rnd()); }
     var sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); sg.setAttribute('aS', new THREE.Float32BufferAttribute(ss, 1));
     var stars = new THREE.Points(sg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, fog: false, uniforms: { uStar: U.star, uT: U.t },
       vertexShader: 'attribute float aS; varying float vA; uniform float uT; void main(){ vA = (0.35 + 0.65 * aS) * (0.75 + 0.25 * sin(uT * (1.0 + aS * 3.0) + aS * 40.0)) * smoothstep(0.03, 0.3, normalize(position).y); gl_PointSize = 1.4 + aS * 1.6; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: 'varying float vA; uniform float uStar; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(vec3(0.9, 0.93, 1.0) * vA * uStar * smoothstep(1.0, 0.2, r), 1.0); }' }));
-    stars.frustumCulled = false; stars.renderOrder = -9; scene.add(stars); FX.push(function () { stars.position.copy(camera.position); });
+    stars.frustumCulled = false; stars.renderOrder = -9; skyG.add(stars); FX.push(function () { stars.position.copy(camera.position); });
 
     /* the streets: Oxford Street running west and New Oxford Street east, Tottenham Court Road and Charing Cross Road north and south under the
        tower's west front, and the small streets of Soho and St Giles between, laid by rule; Soho Square a dark garden to the west */
@@ -443,7 +452,7 @@ window.addEventListener('error', function (e) { CPC_fail((e.message || 'a script
         '  vec3 pat = mix(base, glass, win) + win * lit * wc * pw; vec3 avg = mix(base, glass, 0.36) + 0.36 * (0.1 + 0.5 * step(0.01, shop)) * wc * pw;\n' +
         '  col = mix(avg, pat, aa) + wall * vec3(1.0, 0.5, 0.16) * uNight * 1.7 * exp(-vW.y / 8.0) * (0.5 + 0.5 * h2(vec2(s, 2.2))); }\n' +
         ' ' + FOG + ' gl_FragColor = vec4(mix(col, uFogCol, fg), 1.0); }'
-    })); town.frustumCulled = false; scene.add(town);
+    })); town.frustumCulled = false; townG.add(town);
     /* ground and carriageways: asphalt under pools of sodium light */
     function flat(col, nk, pools) {
       return new THREE.ShaderMaterial({ fog: false, side: THREE.DoubleSide, depthWrite: !pools, uniforms: { uCol: { value: new THREE.Color(col) }, uN: { value: nk }, uP: { value: pools ? 1 : 0 }, uDay: U.day, uNight: U.night, uFogCol: U.fogCol, uFogDens: U.fogDens },
@@ -452,12 +461,12 @@ window.addEventListener('error', function (e) { CPC_fail((e.message || 'a script
           'void main(){ float p = fract(vUv.y / 32.0) - 0.5; float pool = mix(1.0, 0.22 + 0.78 * exp(-p * p * 16.0), uP); float kerb = mix(1.0, smoothstep(0.0, 0.1, vUv.x) * smoothstep(1.0, 0.9, vUv.x), uP);\n' +
           ' vec3 col = uCol * uDay * (0.85 + 0.15 * kerb) + vec3(1.0, 0.5, 0.15) * uNight * uN * pool * (0.55 + 0.45 * kerb); ' + FOG + ' gl_FragColor = vec4(mix(col, uFogCol, fg), 1.0); }' });
     }
-    var gnd = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), flat(0x1c1b1a, 0.012)); gnd.rotation.x = -Math.PI / 2; gnd.position.y = -0.7; gnd.frustumCulled = false; scene.add(gnd);
+    var gnd = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), flat(0x1c1b1a, 0.012)); gnd.rotation.x = -Math.PI / 2; gnd.position.y = -0.7; gnd.frustumCulled = false; townG.add(gnd);
     function strip(x0, x1, z0, z1, alongZ, mat, y, ro) {
       var g = new THREE.BufferGeometry(), len = alongZ ? z1 - z0 : x1 - x0;
       g.setAttribute('position', new THREE.Float32BufferAttribute([x0, y, z1, x1, y, z1, x1, y, z0, x0, y, z1, x1, y, z0, x0, y, z0], 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(alongZ ? [0, len, 1, len, 1, 0, 0, len, 1, 0, 0, 0] : [0, 0, 0, len, 1, len, 0, 0, 1, len, 1, 0], 2));
-      var m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = ro; scene.add(m);
+      var m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = ro; townG.add(m);
     }
     var minor = flat(0x2c2c2e, 0.42, true), major = flat(0x343436, 0.85, true);
     var LP = [], LC = [], LS = [];
@@ -469,18 +478,18 @@ window.addEventListener('error', function (e) { CPC_fail((e.message || 'a script
     strip(SQ.x0, SQ.x1, SQ.z0, SQ.z1, true, flat(0x2c2c2e, 0.3), 0.45, 3); strip(SQ.x0 + 12, SQ.x1 - 12, SQ.z0 + 12, SQ.z1 - 12, true, flat(0x1b241b, 0.03), 0.6, 4);
     for (i = 0; i < 12; i++) { var an = i / 12 * 6.283; lampPt((SQ.x0 + SQ.x1) / 2 + Math.cos(an) * 50, 6, (SQ.z0 + SQ.z1) / 2 + Math.sin(an) * 50, SOD, 1.1); }
     var treeM = flat(0x232b22, 0.03), treeG = new THREE.SphereGeometry(1, 7, 5);
-    for (i = 0; i < 70; i++) { var tr = 3.5 + rnd() * 3.5, tm = new THREE.Mesh(treeG, treeM); tm.position.set(SQ.x0 + 17 + rnd() * (SQ.x1 - SQ.x0 - 34), 0, SQ.z0 + 17 + rnd() * (SQ.z1 - SQ.z0 - 34)); tm.scale.set(tr, tr * 0.7, tr); tm.position.y = 7 + rnd() * 4; scene.add(tm); }
+    for (i = 0; i < 70; i++) { var tr = 3.5 + rnd() * 3.5, tm = new THREE.Mesh(treeG, treeM); tm.position.set(SQ.x0 + 17 + rnd() * (SQ.x1 - SQ.x0 - 34), 0, SQ.z0 + 17 + rnd() * (SQ.z1 - SQ.z0 - 34)); tm.scale.set(tr, tr * 0.7, tr); tm.position.y = 7 + rnd() * 4; townG.add(tm); }
     /* lamps as points that carry through the mist further than the walls do */
     var ptMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, uniforms: { uFogDens: U.fogDens, uPx: U.px, uNight: U.night },
       vertexShader: 'attribute vec3 aCol; attribute float aSize; varying vec3 vC; uniform float uFogDens; uniform float uPx; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); float d = length(mv.xyz); gl_PointSize = max(2.2, aSize * uPx * 6.0 / d); vC = aCol * exp(-d * d * uFogDens * uFogDens * 0.3) * min(1.0, aSize * uPx * 6.0 / d / 2.2 + 0.35); gl_Position = projectionMatrix * mv; }',
       fragmentShader: 'varying vec3 vC; uniform float uNight; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float a = smoothstep(1.0, 0.0, r); gl_FragColor = vec4(vC * (a * a * a * 1.2 + a * 0.12) * (0.6 + 0.6 * uNight), 1.0); }' });
     var lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(LP, 3)); lg.setAttribute('aCol', new THREE.Float32BufferAttribute(LC, 3)); lg.setAttribute('aSize', new THREE.Float32BufferAttribute(LS, 1));
-    var pts = new THREE.Points(lg, ptMat); pts.frustumCulled = false; scene.add(pts);
+    var pts = new THREE.Points(lg, ptMat); pts.frustumCulled = false; townG.add(pts);
     /* the last traffic of the night on the two great roads: a white light before, a red behind */
     var NV = 20, tp = new Float32Array(NV * 6), tc = new Float32Array(NV * 6), ts = new Float32Array(NV * 2), cars = [];
     for (i = 0; i < NV; i++) { var ox = i % 5 !== 0, dir = rnd() < 0.5 ? 1 : -1; cars.push({ ox: ox, dir: dir, p: (rnd() * 2 - 1) * 700, v: 7 + rnd() * 6, off: dir * (2.5 + rnd() * 3) }); tc.set([1, 0.93, 0.75, 1, 0.1, 0.05], i * 6); ts[i * 2] = 1.3; ts[i * 2 + 1] = 0.9; }
     var tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(tp, 3)); tg.setAttribute('aCol', new THREE.BufferAttribute(tc, 3)); tg.setAttribute('aSize', new THREE.BufferAttribute(ts, 1));
-    traffic = new THREE.Points(tg, ptMat); traffic.frustumCulled = false; scene.add(traffic);
+    traffic = new THREE.Points(tg, ptMat); traffic.frustumCulled = false; townG.add(traffic);
     FX.push(function (dt) {
       cars.forEach(function (c, n) {
         c.p += c.v * c.dir * dt; if (c.p > 760) c.p = -760; if (c.p < -760) c.p = 760;
@@ -525,23 +534,35 @@ window.addEventListener('error', function (e) { CPC_fail((e.message || 'a script
     var w = window.innerWidth, h = window.innerHeight; if (!w || !h) return; /* a hidden pane reports no size: keep the last good one */
     sized = w + 'x' + h; renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h; camera.fov = 64 + (w < h ? 16 : 0); camera.updateProjectionMatrix(); U.px.value = h * Math.min(window.devicePixelRatio || 1, 1.5) / 600 * 600 / 2;
   }
-  function enter(i) { idx = i; cur = SEQ[i]; st.s = cur.from; st.lat = 0; st.latV = 0; st.yaw = 0; st.pitch = 0; st.camY = null; setMood(cur.mood); size(); }
+  /* the game's view, loaded under the picture when the last stretch begins (the blur hides the work), kept still until it is wanted */
+  var YW = roofPose(ROOF_LEN).yaw, D_SW = 5.65 + Math.PI + 6.2 - 0.6, sweepEl = document.getElementById('sweep');
+  var vista = { el: document.getElementById('vista'), f: null, ready: false, use: null, on: false, t0: -1, settle: false };
+  function vistaWin() { try { return vista.f.contentWindow; } catch (e) { return null; } }
+  function vistaMarks(op) { try { ['datestamp', 'location'].forEach(function (id) { var e = vista.f.contentDocument.getElementById(id); if (e) { e.style.transition = 'opacity 2.2s ease'; e.style.opacity = op; } }); } catch (e) {} }
+  function vistaLoad() {
+    if (vista.f || Q.get('vista') === '0') return; var f = document.getElementById('vistaf'); vista.f = f;
+    f.addEventListener('load', function () { var w = vistaWin(); if (!w || !w.THREE || typeof w.__oxGo !== 'function') return; vistaMarks('0'); setTimeout(function () { if (!vista.on) w.__oxPause = true; vista.ready = true; }, 1600); });
+    f.src = 'oxford-street-from-centre-point-3d-static.html?hold=1';
+  }
+  function enter(i) { if (i === SEQ.length - 1) vistaLoad(); idx = i; cur = SEQ[i]; st.s = cur.from; st.lat = 0; st.latV = 0; st.yaw = 0; st.pitch = 0; st.camY = null; setMood(cur.mood); size(); }
   var sq = Q.get('stage');
   enter(sq === 'mid' ? 1 : sq === 'top' || sq === 'roof' ? 2 : 0); if (sq === 'roof') st.s = S_TOP - 2.2;
   if (Q.get('at') != null) st.s = cur.from + (cur.to - cur.from) * parseFloat(Q.get('at'));
   window.addEventListener('resize', size);
-  if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) { coarse = true; hint.textContent = 'Hold Climb, and slide up or down for pace. Drag to look around.'; }
+  if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) { coarse = true; hint.textContent = 'Hold Climb: tap it twice and hold to hurry. Drag to look: you drift the way you look.'; }
   function wantWalk() { return auto || keys.w || keys.arrowup || keys[' '] || st.btn; }
-  window.addEventListener('keydown', function (e) { keys[e.key.toLowerCase()] = true; if (e.key === ' ' || e.key.indexOf('Arrow') === 0) e.preventDefault(); });
-  window.addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = false; });
-  window.addEventListener('blur', function () { keys = {}; st.btn = false; btn.classList.remove('on'); });
-  btn.addEventListener('pointerdown', function (e) { st.btn = true; st.btnY = e.clientY; st.btnPace = 1; btn.classList.add('on'); btn.setPointerCapture(e.pointerId); e.preventDefault(); });
+  /* 2026-11-30 (Sam: "the fast pace would be if you click the forward button twice"): press forward twice quickly and hold, on the keys or the button, and you go at the fast pace until you let go */
+  var run = false, fwdAt = 0, btnAt = 0; function isFwd(k) { return k === 'w' || k === 'arrowup' || k === ' '; }
+  window.addEventListener('keydown', function (e) { var k = e.key.toLowerCase(); if (isFwd(k) && !e.repeat && !keys[k]) { var n = performance.now(); run = n - fwdAt < 400; fwdAt = n; } keys[k] = true; if (e.key === ' ' || e.key.indexOf('Arrow') === 0) e.preventDefault(); });
+  window.addEventListener('keyup', function (e) { var k = e.key.toLowerCase(); keys[k] = false; if (isFwd(k) && !(keys.w || keys.arrowup || keys[' '])) run = false; });
+  window.addEventListener('blur', function () { keys = {}; run = false; st.btn = false; btn.classList.remove('on'); });
+  btn.addEventListener('pointerdown', function (e) { var n = performance.now(); st.btnRun = n - btnAt < 400; btnAt = n; st.btn = true; st.btnY = e.clientY; st.btnPace = 1; btn.classList.add('on'); btn.setPointerCapture(e.pointerId); e.preventDefault(); });
   btn.addEventListener('pointermove', function (e) { if (st.btn) st.btnPace = Math.max(0.5, Math.min(1.6, 1 - (e.clientY - st.btnY) / 90)); });
-  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { btn.addEventListener(n, function () { st.btn = false; btn.classList.remove('on'); }); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { btn.addEventListener(n, function () { st.btn = false; st.btnRun = false; btn.classList.remove('on'); }); });
   canvas.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, yaw: st.yaw, pitch: st.pitch }; canvas.classList.add('drag'); canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', function (e) {
-    if (!drag) return; var ym = st.s > S_DOOR ? 2.9 : 1.7;
-    st.yaw = Math.max(-ym, Math.min(ym, drag.yaw - (e.clientX - drag.x) * 0.0042)); st.pitch = Math.max(-1.0, Math.min(0.8, drag.pitch - (e.clientY - drag.y) * 0.0036));
+    if (!drag) return; var ym = vista.on ? 0.22 : st.s > S_DOOR ? 2.9 : 1.7;
+    st.yaw = Math.max(-ym, Math.min(ym, drag.yaw - (e.clientX - drag.x) * 0.0042)); st.pitch = Math.max(vista.on ? -0.12 : -1.0, Math.min(vista.on ? 0.08 : 0.8, drag.pitch - (e.clientY - drag.y) * 0.0036));
   });
   ['pointerup', 'pointercancel'].forEach(function (n) { canvas.addEventListener(n, function () { drag = null; canvas.classList.remove('drag'); }); });
   /* the page is put away: free what the graphics card holds (Safari drops pages that hold too much) */
@@ -562,27 +583,32 @@ window.addEventListener('error', function (e) { CPC_fail((e.message || 'a script
     if (sized !== window.innerWidth + 'x' + window.innerHeight) size();
     var dt = Math.min(0.05, (now - last) / 1000); last = now; st.t += dt; U.t.value = st.t;
     var P = pose(st.s), out = st.s > S_DOOR + 0.6, want = wantWalk() && !st.done;
-    var pace = keys.shift ? 1.6 : (keys.s || keys.arrowdown) ? 0.5 : st.btn ? (st.btnPace || 1) : 1;
+    var pace = (keys.shift || run || st.btnRun) ? 1.8 : (keys.s || keys.arrowdown) ? 0.5 : st.btn ? (st.btnPace || 1) : 1;
     var base = P.st ? 1.3 : out ? 2.3 : 1.55; /* metres a second on plan: slower on the flights */
     st.speed += ((want ? base * pace : 0) - st.speed) * Math.min(1, dt * 4);
     if (st.speed > 0.05 && !hint.classList.contains('gone')) hint.classList.add('gone');
     if (out && btn.textContent !== 'Walk') btn.textContent = 'Walk';
-    var side = ((keys.d || keys.arrowright) ? 1 : 0) - ((keys.a || keys.arrowleft) ? 1 : 0); if (st.done) side = 0;
+    var side = ((keys.d || keys.arrowright) ? 1 : 0) - ((keys.a || keys.arrowleft) ? 1 : 0);
+    if (coarse && Math.abs(st.yaw) > 0.2) side = -Math.sin(st.yaw) * Math.min(1, st.speed); /* on a touch screen you drift the way you look */
+    if (st.done) side = 0;
     st.latV += (side * 1.6 - st.latV) * Math.min(1, dt * 6); st.lat += st.latV * dt;
-    var lim = st.s > S_DOOR + 1.6 ? (st.s > S_END - 1.2 ? 0.5 : 0.9) : st.s > S_TOP - 0.5 ? 0.12 : 0.22;
+    var lim = st.s > S_DOOR + 1.6 ? (st.s > S_END - 1.2 ? 0.5 : 0.9) : st.s > S_TOP - 0.5 ? 0.12 : 0.36; /* Sam, 2026-11-30: "go left and right on the stairs a bit": most of the flight's width, short of the rail and the wall */
     if (Math.abs(st.lat) > lim) { st.lat += (Math.sign(st.lat) * lim - st.lat) * Math.min(1, dt * 5); st.latV = 0; }
     st.s += st.speed * dt; st.bob += st.speed * dt * 2.7;
     var last1 = idx === SEQ.length - 1, near = last1 ? 0 : Math.max(0, Math.min(1, (st.s - (cur.to - 2.2)) / 2.2)); near *= near;
     if (st.s >= cur.to && !st.done) {
       if (!last1) { enter(idx + 1); st.through = 1; drag = null; near = 0; P = pose(st.s); }
-      else { st.s = cur.to; st.done = true; st.speed = 0; btn.style.display = 'none'; setTimeout(function () { veil.classList.remove('clear'); setTimeout(function () { CPC_end({}); }, 2400); }, 2600); }
+      else { st.s = cur.to; st.done = true; st.speed = 0; btn.style.display = 'none'; setTimeout(function () {
+        if (vista.on) { vista.settle = true; vista.el.classList.add('settle'); vista.f.style.transform = 'none'; vistaMarks('1'); canvas.classList.add('gone'); setTimeout(function () { CPC_end({ vista: true }); }, 2900); } /* the roof falls away and the game's view is left whole: the Alba opens on the same picture */
+        else { veil.classList.remove('clear'); setTimeout(function () { CPC_end({}); }, 2400); }
+      }, 2600); }
     }
     st.through = Math.max(0, st.through - dt / 1.8);
     var soft = Math.max(near * 0.6, st.through * st.through), blurPx = soft * 24;
     var filt = blurPx > 0.15 ? GRADE + ' blur(' + blurPx.toFixed(1) + 'px) brightness(' + (1 + soft * 0.5).toFixed(2) + ')' : GRADE; if (filt !== lastFilt) { canvas.style.filter = filt; lastFilt = filt; }
     /* the eye: it rides the pitch of the flight, looks a little up it, and dips a little on each tread */
     var amp = Math.min(1.25, st.speed / base), ty = P.y + EYE; if (st.camY == null) { st.camY = ty; st.pp = P.st ? 0.2 : 0; } st.camY += (ty - st.camY) * Math.min(1, dt * 12);
-    st.pp += ((P.st ? 0.2 : st.done ? -0.12 : 0) - st.pp) * Math.min(1, dt * (st.done ? 0.9 : 3));
+    st.pp += ((P.st ? 0.2 : st.done ? -0.124 : 0) - st.pp) * Math.min(1, dt * (st.done ? 0.9 : 3));
     var bobY = P.st ? -Math.abs(Math.sin(Math.PI * st.s / GO)) * 0.03 * amp : Math.sin(st.bob * 2) * 0.026 * amp;
     var cx = P.x + Math.cos(P.yaw) * st.lat, cz = P.z - Math.sin(P.yaw) * st.lat;
     camera.position.set(cx, st.camY + bobY, cz); camera.rotation.order = 'YXZ'; camera.rotation.set(st.pitch + st.pp, P.yaw + st.yaw, Math.sin(st.bob) * 0.004 * amp);
@@ -600,13 +626,26 @@ window.addEventListener('error', function (e) { CPC_fail((e.message || 'a script
     });
     FX.forEach(function (f) { f(dt); });
     rig(cx, st.camY, cz);
-    composer.render();
+    /* the roof's west view is the game's own. Once the door gives, this page's town is put away (over the parapets there is only mist); as you turn
+       west a bank of mist goes over, and behind it the sky is taken away too and the game's view stands beyond the parapet, moving with your eye */
+    if (vista.use === null && doorOpen > 0) { vista.use = vista.ready; if (vista.use) townG.visible = false; }
+    if (vista.use && vista.t0 < 0 && st.s - S_TOP > D_SW) { vista.t0 = st.t; var vw = vistaWin(); if (vw) vw.__oxPause = false; }
+    if (vista.t0 >= 0) {
+      var su = st.t - vista.t0, so = su < 0.9 ? su / 0.9 : su < 1.25 ? 1 : Math.max(0, 1 - (su - 1.25) / 1.5); sweepEl.style.opacity = (so * so * (3 - 2 * so)).toFixed(3);
+      if (su >= 1.0 && !vista.on) { vista.on = true; skyG.visible = false; }
+    }
+    if (vista.on && !vista.settle) {
+      var vf = window.innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360), vyaw = (P.yaw - YW) + st.yaw, vk = 1.3; /* a little large, so the picture's edges stay off the screen while the eye moves; it comes to its true size as the roof falls away */
+      if (Math.abs(st.yaw) > 0.22 && !drag) st.yaw += (Math.sign(st.yaw) * 0.22 - st.yaw) * Math.min(1, dt * 2);
+      vista.f.style.transform = 'translate(' + (vyaw * vf).toFixed(1) + 'px,' + ((st.pitch + st.pp) * vf + 0.124 * 0.832 * window.innerHeight * vk).toFixed(1) + 'px) scale(' + vk.toFixed(4) + ')';
+    }
+    if (vista.on) { renderer.setRenderTarget(null); renderer.render(scene, camera); } else composer.render();
   }
   requestAnimationFrame(frame);
   setTimeout(function () { veil.classList.add('clear'); }, 150);
 
   window.__climb = {
-    state: function () { return { stage: idx, id: cur.id, s: st.s, from: cur.from, to: cur.to, top: S_TOP, door: S_DOOR, end: S_END, done: st.done, ended: CPC_ENDED, speed: st.speed, yaw: st.yaw, pitch: st.pitch, lat: st.lat, y: camera.position.y, roof: R, doorOpen: doorOpen, blur: canvas.style.filter }; },
+    state: function () { return { stage: idx, id: cur.id, s: st.s, from: cur.from, to: cur.to, top: S_TOP, door: S_DOOR, end: S_END, done: st.done, ended: CPC_ENDED, speed: st.speed, yaw: st.yaw, pitch: st.pitch, lat: st.lat, y: camera.position.y, roof: R, doorOpen: doorOpen, blur: canvas.style.filter, vista: { ready: vista.ready, use: vista.use, on: vista.on, settle: vista.settle } }; },
     goto: function (f) { st.s = cur.from + (cur.to - cur.from) * f; st.camY = null; }, at: function (s) { st.s = s; st.camY = null; }, enter: enter, look: function (yaw, pitch) { st.yaw = yaw; st.pitch = pitch || 0; },
     auto: function (on) { auto = !!on; }, mood: setMood, pose: pose, cam: camera, scene: scene, renderer: renderer, THREE: THREE
   };

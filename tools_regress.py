@@ -7106,5 +7106,29 @@ def waterloo_arch_at_an_angle(r):
     r.expect(b["y"] > 2.4, "the last metres are not up the steps (eye at %.2f m)" % b["y"])
 
 
+@check("alba-way-on-in-the-window", "2026-12-02 (Sam, after the climb to the roof: \"when you reach the view at the top of the building it gets stuck and there no way on\"): on both Albas, at laptop window sizes down to 700 px tall, the pane of words and its link (Traveller, wake! or Traveller, sleep!) are wholly inside the window and the link is on top.")
+def alba_way_on_in_the_window(r):
+    J = "() => { var p = document.querySelector('tw-story > tw-passage:not(.dss-ghost)'), pane = p && p.querySelector('.ending-pane'); if (!pane) return null; var q = pane.getBoundingClientRect(); var l = [].filter.call(p.querySelectorAll('.ending-pane tw-link'), function (l) { return l.getBoundingClientRect().width > 0; })[0]; if (!l) return { pane: [q.top, q.bottom], link: null, h: innerHeight }; var b = l.getBoundingClientRect(), e = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return { h: innerHeight, pane: [Math.round(q.top), Math.round(q.bottom)], link: [Math.round(b.top), Math.round(b.bottom)], text: l.textContent.trim(), top: !!e && (e === l || l.contains(e) || e.contains(l) && e.closest('.ending-pane') === pane), by: e ? (e.tagName + '.' + (e.className && e.className.baseVal === undefined ? e.className : '') + '#' + e.id + ' in ' + ((e.closest('[class]') || {}).className || '')).slice(0, 160) : 'nothing', zoom: pane.style.zoom || '1', fs: parseFloat(getComputedStyle(l).fontSize) * (parseFloat(pane.style.zoom) || 1) }; }"
+    try:
+        for name in ("Alba Incomplete", "Alba Complete"):
+            for w, h in ((1536, 730), (1440, 700), (1280, 800), (1440, 900)):
+                r.page.set_viewport_size({"width": w, "height": h})
+                r.go(name, wait=5000)
+                # the Alba with the poem found may open under a polaroid: pocket it, as a player would, before looking for the way on
+                for _i in range(3):
+                    pol = r.js("() => { var e = document.querySelector('#dss-photo-pop .dss-photo-pop-hint') || document.getElementById('dss-photo-pop'); if (!e || !e.getClientRects().length) return null; var q = e.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; }")
+                    if not pol: break
+                    r.page.mouse.click(pol[0], pol[1]); r.page.wait_for_timeout(2500)
+                m = r.js(J)
+                r.expect(m is not None and m["link"] is not None, "%s at %dx%d has no pane or no link in it (%r)" % (name, w, h, m))
+                if not m or not m["link"]: continue
+                r.expect(m["link"][1] <= h and m["link"][0] >= 0, "%s at %dx%d: %s runs from %d to %d in a window %d tall" % (name, w, h, m["text"], m["link"][0], m["link"][1], h))
+                r.expect(m["pane"][1] <= h and m["pane"][0] >= 0, "%s at %dx%d: the pane runs from %d to %d in a window %d tall" % (name, w, h, m["pane"][0], m["pane"][1], h))
+                r.expect(m["top"], "%s at %dx%d: %s is covered by %s" % (name, w, h, m["text"], m.get("by")))
+                r.expect(m["fs"] >= 11.5, "%s at %dx%d: the words are shrunk to %.1f px" % (name, w, h, m["fs"]))
+                r.page.screenshot(path=os.path.join(SHOTS, "alba-fit-%s-%dx%d.png" % (name.split()[1].lower(), w, h)))
+    finally:
+        r.page.set_viewport_size({"width": 1440, "height": 900})
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv))

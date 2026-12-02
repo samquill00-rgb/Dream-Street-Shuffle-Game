@@ -650,6 +650,34 @@ window.addEventListener('error', function (e) { CPC_fail((e.message || 'a script
     auto: function (on) { auto = !!on; }, mood: setMood, pose: pose, cam: camera, scene: scene, renderer: renderer, THREE: THREE
   };
 })();
+/* THE PIANO, WHEN THE PAGE IS OPENED ON ITS OWN (Sam, 2 Dec: "I can't hear any sound in the climb"). In the game the piano is the game's own bed
+   and this page stays silent. Alone, the page plays the same file the same way: the first part looping (0.2 to 34.3 s, the game's piano-climb bed)
+   from the first press, and at the roof's edge the melody from 34.35 s, as the Alba would bring it in. Same level as the game, 0.30. */
+(function () {
+  if (CPC_EMBED || /[?&]mute=1/.test(location.search)) return;
+  var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  var LOOP_A = 0.2, LOOP_B = 34.3, MELODY = 34.35, VOL = 0.30;
+  var ctx = null, buf = null, gain = null, src = null, begun = false, melody = false;
+  function play(at, loop) {
+    if (src) { try { src.stop(ctx.currentTime + 0.35); } catch (e) {} }
+    var g = ctx.createGain(); g.gain.setValueAtTime(0, ctx.currentTime); g.gain.linearRampToValueAtTime(VOL, ctx.currentTime + (loop ? 1.2 : 0.3)); g.connect(ctx.destination);
+    if (gain) { gain.gain.cancelScheduledValues(ctx.currentTime); gain.gain.setValueAtTime(gain.gain.value, ctx.currentTime); gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.3); }
+    var s = ctx.createBufferSource(); s.buffer = buf; if (loop) { s.loop = true; s.loopStart = LOOP_A; s.loopEnd = LOOP_B; }
+    s.connect(g); s.start(0, at); src = s; gain = g;
+  }
+  function begin() {
+    if (begun) return; begun = true;
+    window.removeEventListener('pointerdown', begin, true); window.removeEventListener('keydown', begin, true);
+    try { ctx = new AC(); } catch (e) { return; }
+    fetch('piano-eoin-roe.mp3').then(function (r) { if (!r.ok) throw new Error('piano ' + r.status); return r.arrayBuffer(); })
+      .then(function (a) { return new Promise(function (ok, no) { ctx.decodeAudioData(a, ok, no); }); })
+      .then(function (b) { buf = b; if (ctx.state === 'suspended') ctx.resume(); play(melody ? MELODY : LOOP_A, !melody); })
+      .catch(function (e) { console.warn('The climb has no piano: ' + (e && e.message)); });
+  }
+  window.addEventListener('pointerdown', begin, true); window.addEventListener('keydown', begin, true);
+  window.addEventListener('dss:climb-end', function () { melody = true; if (buf) play(MELODY, false); });
+  window.__climbPiano = function () { return { begun: begun, loaded: !!buf, melody: melody, state: ctx ? ctx.state : 'none', loop: !!(src && src.loop), vol: gain ? gain.gain.value : 0 }; };
+})();
 </script>
 </body>
 </html>

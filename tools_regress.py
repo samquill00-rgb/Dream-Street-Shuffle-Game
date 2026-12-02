@@ -6988,6 +6988,25 @@ def double_press_goes_fast(r):
             r.page.keyboard.down("d"); r.page.wait_for_timeout(1500); lat = r.js("() => window.__climb.state().lat"); r.page.keyboard.up("d")
             r.expect(lat > 0.3, "on the stair D carried you only %.2f m across" % lat)
 
+@check("climb-alone-has-its-piano", "2026-12-02 (Sam, on the climb's own link: \"I can't hear any sound in the climb\"): opened on its own, the climb plays the piano's first part looping from the first press and the melody from the roof's edge; framed in the game it plays nothing of its own.")
+def climb_alone_has_its_piano(r):
+    r.page.goto("http://127.0.0.1:%d/centre-point-climb.html?stage=roof&auto=1&t=%d" % (r.port, int(time.time())), timeout=90000)
+    r.wait_for("() => !!window.__climb && !!window.__climbPiano", 60000, "the climb alone, with its piano")
+    r.expect(not r.js("() => window.__climbPiano().begun"), "the piano began before any press")
+    r.page.keyboard.press("w")
+    r.wait_for("() => window.__climbPiano().loaded", 30000, "the piano loaded after the first press")
+    p = r.js("() => window.__climbPiano()")
+    if not r.js("() => window.__climb.state().ended"):
+        r.expect(p["loop"] and p["state"] == "running", "on the way up the piano was not looping (%r)" % p)
+    r.wait_for("() => window.__climb.state().ended", 90000, "the roof's edge")
+    r.page.wait_for_timeout(900)
+    p = r.js("() => window.__climbPiano()")
+    r.expect(p["melody"] and not p["loop"] and p["vol"] > 0.25, "at the roof's edge the melody did not come in (%r)" % p)
+    r.page.goto("http://127.0.0.1:%d/centre-point-climb.html?embed=1&stage=low&t=%d" % (r.port, int(time.time())), timeout=90000)
+    r.wait_for("() => !!window.__climb", 60000, "the climb as the game frames it")
+    r.page.keyboard.press("w"); r.page.wait_for_timeout(600)
+    r.expect(r.js("() => !window.__climbPiano"), "framed in the game the page played a piano of its own")
+
 @check("centre-point-climb", "2026-11-30 (Sam: \"now I have the waterloo walk at the end of the whole game, everything else looks a bit lame ... build me a similar walking simulator for climbing to the roof of centre point to have after the 'climb it' button\"; \"just climbing up the stairs of a skyscraper and onto the roof\"): CLIMB IT at Centre Point lays the climb over the page; holding Climb takes you up the stair; the stair is met again high in the tower; the roof door opens and you stand on the roof at the tower's height; at the roof's edge the page turns to the Alba and the frame goes. Proved by planting CLIMB IT's link back on the Alba (no frame).")
 def centre_point_climb(r):
     if SWAPS: scratch_passage(r, "T-nothing", "")

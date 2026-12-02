@@ -7007,6 +7007,25 @@ def climb_alone_has_its_piano(r):
     r.page.keyboard.press("w"); r.page.wait_for_timeout(600)
     r.expect(r.js("() => !window.__climbPiano"), "framed in the game the page played a piano of its own")
 
+@check("climb-alone-has-a-way-on", "2026-12-02 (Sam, on the climb's own link: \"when you reach the view at the top of the building it gets stuck and there no way on\"): opened on its own, the climb ends on the view with a Climb again button that is on top and starts the climb over; framed in the game no such button shows.")
+def climb_alone_has_a_way_on(r):
+    r.page.goto("http://127.0.0.1:%d/centre-point-climb.html?stage=top&auto=1&mute=1&t=%d" % (r.port, int(time.time())), timeout=90000)
+    r.wait_for("() => !!window.__climb", 60000, "the climb alone")
+    r.expect(r.js("() => getComputedStyle(document.getElementById('again')).display") == "none", "Climb again showed before the roof's edge")
+    r.wait_for("() => window.__climb.state().ended", 150000, "the roof's edge")
+    r.expect(r.js("() => window.__climb.state().vista.on"), "the climb alone did not end on the game's view of Oxford Street")
+    r.wait_for("() => { var b = document.getElementById('again'); return b && getComputedStyle(b).display !== 'none' && +getComputedStyle(b).opacity > 0.95; }", 12000, "a Climb again button at the roof's edge")
+    hit = r.js("() => { var b = document.getElementById('again'), q = b.getBoundingClientRect(), e = document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2); return { top: e === b, x: q.x + q.width / 2, y: q.y + q.height / 2, inView: q.top >= 0 && q.bottom <= innerHeight }; }")
+    r.expect(hit["top"] and hit["inView"], "Climb again is covered or off the screen (%r)" % hit)
+    r.page.screenshot(path=os.path.join(SHOTS, "climb-again.png"))
+    with r.page.expect_navigation(timeout=60000):
+        r.page.mouse.click(hit["x"], hit["y"])
+    r.wait_for("() => !!window.__climb && !window.__climb.state().ended && !window.__climb.state().done", 60000, "the climb begun again after the press")
+    r.page.goto("http://127.0.0.1:%d/centre-point-climb.html?embed=1&stage=roof&auto=1&t=%d" % (r.port, int(time.time())), timeout=90000)
+    r.wait_for("() => !!window.__climb && window.__climb.state().ended", 120000, "the framed climb's end")
+    r.page.wait_for_timeout(3500)
+    r.expect(r.js("() => getComputedStyle(document.getElementById('again')).display") == "none", "framed in the game the page showed its own Climb again button")
+
 @check("centre-point-climb", "2026-11-30 (Sam: \"now I have the waterloo walk at the end of the whole game, everything else looks a bit lame ... build me a similar walking simulator for climbing to the roof of centre point to have after the 'climb it' button\"; \"just climbing up the stairs of a skyscraper and onto the roof\"): CLIMB IT at Centre Point lays the climb over the page; holding Climb takes you up the stair; the stair is met again high in the tower; the roof door opens and you stand on the roof at the tower's height; at the roof's edge the page turns to the Alba and the frame goes. Proved by planting CLIMB IT's link back on the Alba (no frame).")
 def centre_point_climb(r):
     if SWAPS: scratch_passage(r, "T-nothing", "")

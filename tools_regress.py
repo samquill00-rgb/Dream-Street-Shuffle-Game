@@ -6988,20 +6988,20 @@ def double_press_goes_fast(r):
             r.page.keyboard.down("d"); r.page.wait_for_timeout(1500); lat = r.js("() => window.__climb.state().lat"); r.page.keyboard.up("d")
             r.expect(lat > 0.3, "on the stair D carried you only %.2f m across" % lat)
 
-@check("climb-alone-has-its-piano", "2026-12-02 (Sam, on the climb's own link: \"I can't hear any sound in the climb\"): opened on its own, the climb plays the piano's first part looping from the first press and the melody from the roof's edge; framed in the game it plays nothing of its own.")
+@check("climb-alone-has-its-piano", "2026-12-02 (Sam, on the climb's own link: \"I can't hear any sound in the climb\"; then \"the loops is bad. Make the music loop in exactly the same way that it used to loop in the dawn sequence\"): opened on its own, the climb plays the whole piano from the first press, repeating at the Dawn bed's own mark, with no first-part loop; framed in the game it plays nothing of its own.")
 def climb_alone_has_its_piano(r):
-    r.page.goto("http://127.0.0.1:%d/centre-point-climb.html?stage=roof&auto=1&t=%d" % (r.port, int(time.time())), timeout=90000)
+    r.page.goto("http://127.0.0.1:%d/centre-point-climb.html?stage=low&t=%d" % (r.port, int(time.time())), timeout=90000)
     r.wait_for("() => !!window.__climb && !!window.__climbPiano", 60000, "the climb alone, with its piano")
     r.expect(not r.js("() => window.__climbPiano().begun"), "the piano began before any press")
     r.page.keyboard.press("w")
-    r.wait_for("() => window.__climbPiano().loaded", 30000, "the piano loaded after the first press")
+    r.wait_for("() => window.__climbPiano().loaded && window.__climbPiano().passes === 1", 30000, "the piano playing after the first press")
+    r.page.wait_for_timeout(1200)
     p = r.js("() => window.__climbPiano()")
-    if not r.js("() => window.__climb.state().ended"):
-        r.expect(p["loop"] and p["state"] == "running", "on the way up the piano was not looping (%r)" % p)
-    r.wait_for("() => window.__climb.state().ended", 90000, "the roof's edge")
-    r.page.wait_for_timeout(900)
-    p = r.js("() => window.__climbPiano()")
-    r.expect(p["melody"] and not p["loop"] and p["vol"] > 0.25, "at the roof's edge the melody did not come in (%r)" % p)
+    r.expect(p["state"] == "running" and p["vol"] > 0.25, "the piano was not sounding on the way up (%r)" % p)
+    src = r.js("() => document.documentElement.innerHTML")
+    r.expect("loopEnd" not in src and abs(p["xfadeAt"] - 71.6) < 0.01 and p["length"] > 72, "the piano should repeat as the Dawn bed does, the whole piece with the next pass at 71.6 s (%r)" % p)
+    bed = r.js("() => fetch('Dream%20Street%20Shuffle.html').then(function (x) { return x.text(); }).then(function (s) { return { climbBed: s.indexOf(\"label: 'piano-climb'\") >= 0, restart: s.indexOf(\"bedStartAt('piano-eoin'\") >= 0 }; })")
+    r.expect(not bed["climbBed"] and not bed["restart"], "the game still holds the first-part loop or restarts the piano at the roof (%r)" % bed)
     r.page.goto("http://127.0.0.1:%d/centre-point-climb.html?embed=1&stage=low&t=%d" % (r.port, int(time.time())), timeout=90000)
     r.wait_for("() => !!window.__climb", 60000, "the climb as the game frames it")
     r.page.keyboard.press("w"); r.page.wait_for_timeout(600)
@@ -7027,7 +7027,7 @@ def centre_point_climb(r):
     r.expect(not fr.evaluate("() => !!window.CPC_ENDED"), "the climb ended as soon as it loaded (a fault, or no picture)")
     r.page.wait_for_timeout(2500)
     beds = r.js("() => { var a = window.dssAudio; return { climb: !!(a && a.bedPlaying('piano-climb')), whole: !!(a && a.bedPlaying('piano-eoin')), street: !!(a && a.bedPlaying('soho-street')) }; }")
-    r.expect(beds["climb"] and not beds["whole"] and not beds["street"], "under the climb the piano's first part should play alone (first part %s, whole piece %s, street %s)" % (beds["climb"], beds["whole"], beds["street"]))
+    r.expect(beds["whole"] and not beds["climb"] and not beds["street"], "under the climb the whole piano should play as on the Dawn, alone (2 Dec: no first-part loop) (first part %s, whole piece %s, street %s)" % (beds["climb"], beds["whole"], beds["street"]))
     st = fr.evaluate("() => window.__climb.state()")
     r.expect(st["id"] == "low" and st["y"] < 3 and not st["done"], "the climb did not open at the foot of the stair (%s, eye at %.1f m)" % (st["id"], st["y"]))
     # the picture is not blank or black: the stair's lamps are in it
@@ -7060,7 +7060,7 @@ def centre_point_climb(r):
     r.wait_for("() => !document.getElementById('cpc-frame')", 15000, "the climb's frame is still over the page after the roof")
     r.expect(end is None or (end["on"] and "oxford-street-from-centre-point-3d-static.html" in end["src"] and end["three"]), "at the roof's edge the view was not the game's Oxford Street page (%r)" % end)
     beds = r.js("() => { var a = window.dssAudio; return { climb: !!(a && a.bedPlaying('piano-climb')), whole: !!(a && a.bedPlaying('piano-eoin')) }; }")
-    r.expect(beds["whole"] and not beds["climb"], "on the Alba the whole piano should play and the climb's loop be gone (whole %s, loop %s)" % (beds["whole"], beds["climb"]))
+    r.expect(beds["whole"] and not beds["climb"], "on the Alba the whole piano should still play, and no first-part loop (whole %s, loop %s)" % (beds["whole"], beds["climb"]))
 
 @check("waterloo-arch-at-an-angle", "2026-11-29 (Sam: \"The biggest problem with the walk to waterloo is that the angle of approach is totally wrong. You approach the steps at an angle from the north and the steps aren't directly in front of you\"): on York Road the Victory Arch stands ahead to the right, turned well away from square and not hidden by the glass block; the path bends round, and the last metres climb the steps square to the arch")
 def waterloo_arch_at_an_angle(r):

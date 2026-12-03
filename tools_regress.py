@@ -7028,8 +7028,20 @@ def climb_alone_has_a_way_on(r):
 
 @check("climb-way-on-straight-away", "2026-12-03 (Sam, stuck on the bare view at the top of Centre Point: \"I didnt wait long. The option for the next step should appear straight wway\"): from reaching the roof's edge in the game, the Alba's words are up with their link on top and pressable within four seconds (it was about eight), over the climb's own view, which the Alba does not build again; the link lets the view go, the Alba's overlays stand over it, and the view is gone when the Alba is left.")
 def climb_way_on_straight_away(r):
-    if SWAPS: scratch_passage(r, "T-nothing", "")
-    r.go("Approach Centre Point", wait=5000)
+    _climb_to_the_alba(r, False)
+
+@check("climb-way-on-with-the-poem", "2026-12-03 (Sam: \"check the Alba Complete route from the climb too\"): with the poem found, the climb hands over to Alba Complete the same way: the words over the climb's own view within four seconds, the Aoife polaroid (when it is owed) pocketed with a press, Traveller, wake! on top, the view moving after it, and the White page after.")
+def climb_way_on_with_the_poem(r):
+    _climb_to_the_alba(r, True)
+
+def _climb_to_the_alba(r, complete):
+    tag = "complete" if complete else "incomplete"
+    if complete:
+        scratch_passage(r, "T-climb-poem", '(display: "Night Resets")(display: "Test Start 3 Set")(set: $alba to (a: $alba1, $alba2, $alba3))(set: $lilyCount to 5)(set: $tookLily1 to true)(set: $tookLily2 to true)(set: $tookLily3 to true)(set: $tookLily4 to true)(set: $tookLily5 to true)(set: $aoifeRework to true)(go-to: "Approach Centre Point")')
+        r.go("T-climb-poem", wait=7000)
+    else:
+        if SWAPS: scratch_passage(r, "T-nothing", "")
+        r.go("Approach Centre Point", wait=5000)
     r.wait_for("() => { var b = document.querySelector('.dss-climb-button'); return !!b && +getComputedStyle(b).opacity > 0.3; }", 30000, "CLIMB IT at Centre Point")
     r.js("() => document.querySelector('.dss-climb-button').click()")
     r.wait_for("() => !!document.getElementById('cpc-frame')", 15000, "the climb's frame after CLIMB IT")
@@ -7051,10 +7063,12 @@ def climb_way_on_straight_away(r):
       var p = document.querySelector('tw-story > tw-passage:not(.dss-ghost)'), pane = p && p.querySelector('.ending-pane'); if (!pane) return;
       var l = [].filter.call(pane.querySelectorAll('tw-link'), function (x) { return x.getBoundingClientRect().width > 0; })[0]; if (!l) return;
       var b = l.getBoundingClientRect(), e = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2), fo = f ? +getComputedStyle(f).opacity : 0, under = !f || f.getAttribute('data-under') === '1';
-      if (e && (e === l || l.contains(e)) && (fo < 0.15 || under) && +getComputedStyle(pane).opacity > 0.6) { w.t1 = performance.now(); w.text = l.textContent.trim(); clearInterval(iv); } }, 50); }""")
+      var pol = !!(e && e.closest && e.closest('#dss-photo-pop')); if (pol) w.pol = true;
+      if (e && (e === l || l.contains(e) || pol) && (fo < 0.15 || under) && +getComputedStyle(pane).opacity > 0.6) { w.t1 = performance.now(); w.text = l.textContent.trim(); clearInterval(iv); } }, 50); }""")
     fr.evaluate("() => { var c = window.__climb; c.at(c.state().door - 1); c.auto(true); }")
     r.wait_for("() => window.__wayOn.t1 > 0", 40000, "the Alba's link on top after the roof's edge")
-    r.page.screenshot(path=os.path.join(SHOTS, "climb-way-on.png"))
+    r.page.screenshot(path=os.path.join(SHOTS, "climb-way-on-%s.png" % tag))
+    r.expect(r.pn() == ("Alba Complete" if complete else "Alba Incomplete"), "the climb handed over to %r" % r.pn())
     w = r.js("() => window.__wayOn")
     dt = (w["t1"] - w["t0"]) / 1000.0
     # the view behind the words is the climb's own, already built: the Alba builds none (that build held the page still for about six seconds)
@@ -7062,9 +7076,17 @@ def climb_way_on_straight_away(r):
     r.expect(st["under"] and st["z"] == "0" and st["own"] == "" and st["ground"] == "none", "the climb's view is not standing under the Alba's words, or the Alba built its own (%r)" % st)
     CAM = "() => { try { var c = document.getElementById('cpc-frame').contentWindow.document.getElementById('vistaf').contentWindow.camera; return [+c.position.x.toFixed(3), +c.position.y.toFixed(3), +c.position.z.toFixed(3)]; } catch (e) { return null; } }"
     r.page.wait_for_timeout(2500)
+    # the Aoife polaroid, when it is owed, opens over the Alba: it is seen over the view, and a press pockets it
+    for _i in range(3):
+        pol = r.js("() => { var e = document.querySelector('#dss-photo-pop .dss-photo-pop-hint') || document.getElementById('dss-photo-pop'); if (!e || !e.getClientRects().length) return null; var q = e.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; }")
+        if not pol: break
+        if _i == 0: r.page.screenshot(path=os.path.join(SHOTS, "climb-way-on-%s-polaroid.png" % tag))
+        r.page.mouse.click(pol[0], pol[1]); r.page.wait_for_timeout(2500)
+    top = r.js("() => { var l = [].filter.call(document.querySelectorAll('tw-story > tw-passage:not(.dss-ghost) .ending-pane tw-link'), function (x) { return x.getBoundingClientRect().width > 0; })[0]; if (!l) return 'no link'; var b = l.getBoundingClientRect(), e = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return e && (e === l || l.contains(e)) ? '' : (e ? e.tagName + '#' + e.id + '.' + String(e.className).slice(0, 40) : 'nothing'); }")
+    r.expect(top == "", "the Alba's link is covered by %s" % top)
     c0 = r.js(CAM); r.page.wait_for_timeout(700); c1 = r.js(CAM)
     r.expect(c0 is not None and c0 == c1, "under the words the view should be held still (%r then %r)" % (c0, c1))
-    r.page.screenshot(path=os.path.join(SHOTS, "climb-way-on-words.png"))
+    r.page.screenshot(path=os.path.join(SHOTS, "climb-way-on-%s-words.png" % tag))
     q = r.js("() => { var l = [].filter.call(document.querySelectorAll('tw-story > tw-passage:not(.dss-ghost) .ending-pane tw-link'), function (x) { return x.getBoundingClientRect().width > 0; })[0], b = l.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }")
     r.page.mouse.click(q[0], q[1])
     r.page.wait_for_timeout(5000)
@@ -7072,8 +7094,9 @@ def climb_way_on_straight_away(r):
     r.expect(c2 is not None and c2 != c1, "after %s the view did not move (%r then %r)" % (w.get("text"), c1, c2))
     ov = r.js("() => { var d = document.querySelector('tw-story > tw-passage:not(.dss-ghost) .dawn-approach'), p = d && d.querySelector('.centre-pent-overlay'); return { ready: !!d && d.classList.contains('iframe-ready'), z: d ? getComputedStyle(d).zIndex : null, pent: p ? +getComputedStyle(p).opacity : -1 }; }")
     r.expect(ov["ready"] and ov["z"] == "9999", "after the press the Alba's overlays are not over the view (%r)" % ov)
-    r.page.screenshot(path=os.path.join(SHOTS, "climb-way-on-after.png"))
+    r.page.screenshot(path=os.path.join(SHOTS, "climb-way-on-%s-after.png" % tag))
     r.wait_for("() => /^(White|Black) page$/.test(((document.getElementById('dss-pn') || {}).textContent || '').trim())", 30000, "the White or Black page after the Alba")
+    r.expect(r.pn() == ("White page" if complete else "Black page"), "after the Alba the page is %r" % r.pn())
     r.page.wait_for_timeout(1200)
     left = r.js("() => ({ frame: !!document.getElementById('cpc-frame'), cls: document.documentElement.classList.contains('dss-climb-view'), flag: !!window.__dssClimbView })")
     r.expect(not left["frame"] and not left["cls"] and not left["flag"], "the climb's view was left behind after the Alba (%r)" % left)

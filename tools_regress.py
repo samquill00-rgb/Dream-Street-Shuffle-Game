@@ -5864,6 +5864,7 @@ def white_ending_by_play(r):
             fresh = [o for o in r.js(CLICKABLES) if (pn, o["t"]) not in taken and not re.search(r"NOTEBOOK|^NOTE$|skip|testing", o["t"], re.I)]
             if fresh: break
             r.page.wait_for_timeout(2000); waited += 1
+            r.clear_lore(); r.clear_slips()   # 2026-12-03: a lore card can open on its own a few seconds into a page (the Fetch's did), after the one look at the top of the step, and then stood over the way on for the whole wait
         if r.pn() != pn: continue
         if not fresh: bad.append("%s: no way on in %d s" % (pn, waited * 2)); break
         taken.add((pn, fresh[0]["t"])); r.page.mouse.click(fresh[0]["x"], fresh[0]["y"]); r.page.wait_for_timeout(4000)
@@ -5892,6 +5893,7 @@ def walk_by_play(r, start, stop, pages=12, skip=r"NOTEBOOK|^NOTE$|skip|testing|L
             fresh = [o for o in r.js(CLICKABLES) if tries.get((pn, o["t"]), 0) < 3 and not re.search(skip, o["t"], re.I)]
             if fresh: break
             r.page.wait_for_timeout(2000); waited += 1
+            r.clear_lore(); r.clear_slips()   # 2026-12-03: a lore card can open on its own a few seconds into a page (the Fetch's did), after the one look at the top of the step, and then stood over the way on for the whole wait
         if r.pn() != pn: continue
         if not fresh: bad.append("%s: no way on in %d s" % (pn, waited * 2)); break
         # a press while a page is still typing only sets the words down, so a link that did not turn the page gets up to three presses
@@ -7054,6 +7056,7 @@ def _climb_to_the_alba(r, complete):
             pass
         r.page.wait_for_timeout(500)
     r.expect(fr is not None and fr.evaluate("() => !!window.__climb"), "the climb did not load in its frame")
+    r.page.wait_for_timeout(2500); r.page.screenshot(path=os.path.join(SHOTS, "climb-way-on-%s-stair.png" % tag))
     fr.evaluate("() => window.__climb.enter(2)")
     t0 = time.time()
     while time.time() - t0 < 40 and not fr.evaluate("() => window.__climb.state().vista.ready"): r.page.wait_for_timeout(400)
@@ -7102,6 +7105,49 @@ def _climb_to_the_alba(r, complete):
     r.expect(not left["frame"] and not left["cls"] and not left["flag"], "the climb's view was left behind after the Alba (%r)" % left)
     r.info = "%.1f s from the roof's edge to %s" % (dt, w.get("text"))
     r.expect(dt < 4.0, "from the roof's edge to a pressable way on took %.1f s" % dt)
+
+@check("way-out-slip-skipped-when-held", "2026-12-03 (Sam: \"Yes, skip it\"): THE WAY OUT slip, shown once after the third line, said \"You need more to get out\" even with enough flowers and haunts held. With enough held it is not shown; with too few it still is.")
+def way_out_slip_skipped_when_held(r):
+    base = '(display: "Night Resets")(display: "Test Start 3 Set")(set: $alba to (a: $alba1, $alba2, $alba3))(set: $albaWholeSlipShown to false)(set: $aoifeRework to false)'
+    SLIP = "() => [].some.call(document.querySelectorAll('.dss-hint-slip'), function (e) { return e.textContent.indexOf('THE WAY OUT') >= 0 && e.getClientRects().length > 0; })"
+    for which, n in (("lacking", 1), ("enough", 5)):
+        try: r.page.unroute("**/" + HTML + "*")
+        except Exception: pass
+        scratch_passage(r, "T-way-out-" + which, base + '(set: $lilyCount to %d)(set: $haunts to (a: $haunt1, $haunt2, $haunt3, $haunt4, $haunt5, $haunt6))(go-to: "Dean Street")' % n)   # the slip is in the header's stat-bar part, so a page that shows the meters
+        r.go("T-way-out-" + which, wait=3000)
+        r.wait_for("() => ((document.getElementById('dss-pn') || {}).textContent || '').trim() === 'Dean Street'", 20000, "Dean Street (%s)" % which)
+        if which == "lacking":
+            seen = False   # it waits its turn behind the street's own slips: put those away as a player would
+            for _ in range(14):
+                if r.js(SLIP): seen = True; break
+                x = r.page.locator("#dss-hint-stack .dss-hint-slip.typed:not(.out):not(.dss-hint-held) .dss-hint-x")
+                if x.count(): x.last.click()
+                r.page.wait_for_timeout(1500)
+            r.expect(seen, "THE WAY OUT slip did not come with one flower held (the street's other slips put away)")
+        else:
+            for _ in range(12):
+                r.page.wait_for_timeout(1500)
+                r.expect(not r.js(SLIP), "THE WAY OUT slip was shown with enough held")
+                x = r.page.locator("#dss-hint-stack .dss-hint-slip.typed:not(.out):not(.dss-hint-held) .dss-hint-x")
+                if x.count(): x.last.click()
+            r.expect(not r.js(SLIP), "THE WAY OUT slip was shown with 5 flowers of 3 and 6 haunts of 6 held")
+
+@check("exits-climb-or-escape", "2026-12-03 (Sam: \"the waterloo exist is too god to waste so should be offered for every wexit\"; his labels, 'Climb the tower' and 'escape'): at the foot of Centre Point there are two buttons side by side, CLIMB THE TOWER and ESCAPE, both whole in the window and not over each other. ESCAPE turns to the walk to Waterloo and lays the walk over the page; CLIMB THE TOWER still starts the climb (centre-point-climb).")
+def exits_climb_or_escape(r):
+    if SWAPS: scratch_passage(r, "T-nothing", "")
+    r.go("Approach Centre Point", wait=5000)
+    r.wait_for("() => { var b = document.querySelectorAll('#cp-wrap .dss-climb-button'); return b.length === 2 && +getComputedStyle(b[0]).opacity > 0.9 && +getComputedStyle(b[1]).opacity > 0.9; }", 40000, "both ways out at the foot of Centre Point")
+    g = r.js("() => [].map.call(document.querySelectorAll('#cp-wrap .dss-climb-button'), function (b) { var q = b.getBoundingClientRect(); var top = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return { t: b.textContent.trim(), l: q.left, r: q.right, tp: q.top, b: q.bottom, on: top === b, w: innerWidth, h: innerHeight }; })")
+    r.expect([x["t"] for x in g] == ["CLIMB THE TOWER", "ESCAPE"], "the two ways out read %r" % [x["t"] for x in g])
+    for x in g:
+        r.expect(x["l"] >= 0 and x["r"] <= x["w"] and x["tp"] >= 0 and x["b"] <= x["h"], "%s is not whole in the window (%d to %d across %d, %d to %d down %d)" % (x["t"], x["l"], x["r"], x["w"], x["tp"], x["b"], x["h"]))
+        r.expect(x["on"], "%s is under something else" % x["t"])
+    r.expect(g[0]["r"] <= g[1]["l"] and abs(g[0]["tp"] - g[1]["tp"]) < 2, "the two buttons are not side by side (%d-%d and %d-%d)" % (g[0]["l"], g[0]["r"], g[1]["l"], g[1]["r"]))
+    r.expect(abs((g[0]["l"] + g[1]["r"]) / 2 - g[0]["w"] / 2) < 4, "the pair is not centred (middle at %d of %d)" % ((g[0]["l"] + g[1]["r"]) / 2, g[0]["w"]))
+    r.page.locator("#cp-wrap .dss-escape-button").click()
+    r.wait_for("() => ((document.getElementById('dss-pn') || {}).textContent || '').trim() === 'Walk to Waterloo'", 15000, "the walk to Waterloo after ESCAPE")
+    r.wait_for("() => !!document.getElementById('ww-frame')", 15000, "the walk's frame after ESCAPE")
+    r.expect(not r.js("() => !!document.getElementById('cp-wrap')"), "the tower's page is still up over the walk")
 
 @check("centre-point-climb", "2026-11-30 (Sam: \"now I have the waterloo walk at the end of the whole game, everything else looks a bit lame ... build me a similar walking simulator for climbing to the roof of centre point to have after the 'climb it' button\"; \"just climbing up the stairs of a skyscraper and onto the roof\"): CLIMB IT at Centre Point lays the climb over the page; holding Climb takes you up the stair; the stair is met again high in the tower; the roof door opens and you stand on the roof at the tower's height; at the roof's edge the page turns to the Alba and the frame goes. Proved by planting CLIMB IT's link back on the Alba (no frame).")
 def centre_point_climb(r):

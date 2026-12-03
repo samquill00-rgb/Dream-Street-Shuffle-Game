@@ -1,3 +1,18 @@
+# STATE AT 3 DEC: THE CLIMB'S SOUND, ITS WAY ON, AND THE EXITS QUESTION (read first)
+
+Sam came back to the climb (centre-point-climb.html) with notes; all on main, not pushed by me.
+
+- **The climb alone has sound.** Opened on its own it plays the whole piano piece from the first press. In the game the climb page carries tag `piano-bed`.
+- **The piano loops as at the Dawn** (Sam, 2 Dec: "the loops is bad. Make the music loop in exactly the same way that it used to loop in the dawn sequence"). The first-part loop of 30 Nov and bed `piano-climb` are gone; this reverses his 30 Nov note.
+- **The roof no longer sticks** (Sam: "it gets stuck and there no way on"; "The option for the next step should appear straight wway"). True cause: a slip card's click guard swallowed the host's press on the hidden "The roof" link. The guard now lets presses on `.cpc-ways` and `.ww-ways` through, the host presses again until the page turns, and the Alba page keeps the climb's own roof view under its words instead of building a second one (words up in about 3 s, was 8 or more). Checks `climb-way-on-straight-away`, `climb-way-on-with-the-poem`.
+- **The Alba's words fit short windows** (script THE ALBA'S WORDS FIT THE WINDOW; check `alba-way-on-in-the-window`).
+- **The climb alone has "Climb again"** at the top.
+- **THE WAY OUT slip is skipped when enough flowers and haunts are already held** (Sam: "Yes, skip it"). Check `way-out-slip-skipped-when-held`. The slip lives in the header's meter part, so it never fires on pages that hide the meters.
+- **Regression player:** both walkers now clear lore cards and slips inside their wait (the Fetch's lore card opened after the one look and made `fetch-by-play` flaky).
+- **Open, his to rule:** a choice of exits, "Climb the tower" (Centre Point) and "escape" (Waterloo). My pick: yes, placed in the Sanctum after all five worlds; the other way is to offer it to everyone at the Fetch. Not built.
+- **Open, his to rule:** he asked to swap the SOBRIETY and MORALE labels, then said "Ingore that I'll make a decision another time". Nothing changed.
+- Not covered: his own laptop browser, Safari, phones. Full regression not run this session unless noted below.
+
 # STATE AT 30 NOV, OVERNIGHT: THE COACH'S OWN BAR SOUND, AND THE FULL REGRESSION (read first)
 
 Sam went to bed with: "can you finish this and run all the checks etc."; "keep doing and don't ask me because I will be asleep".

@@ -7026,6 +7026,60 @@ def climb_alone_has_a_way_on(r):
     r.page.wait_for_timeout(3500)
     r.expect(r.js("() => getComputedStyle(document.getElementById('again')).display") == "none", "framed in the game the page showed its own Climb again button")
 
+@check("climb-way-on-straight-away", "2026-12-03 (Sam, stuck on the bare view at the top of Centre Point: \"I didnt wait long. The option for the next step should appear straight wway\"): from reaching the roof's edge in the game, the Alba's words are up with their link on top and pressable within four seconds (it was about eight), over the climb's own view, which the Alba does not build again; the link lets the view go, the Alba's overlays stand over it, and the view is gone when the Alba is left.")
+def climb_way_on_straight_away(r):
+    if SWAPS: scratch_passage(r, "T-nothing", "")
+    r.go("Approach Centre Point", wait=5000)
+    r.wait_for("() => { var b = document.querySelector('.dss-climb-button'); return !!b && +getComputedStyle(b).opacity > 0.3; }", 30000, "CLIMB IT at Centre Point")
+    r.js("() => document.querySelector('.dss-climb-button').click()")
+    r.wait_for("() => !!document.getElementById('cpc-frame')", 15000, "the climb's frame after CLIMB IT")
+    t0 = time.time(); fr = None
+    while time.time() - t0 < 60:
+        fr = next((f for f in r.page.frames if "centre-point-climb.html" in f.url), None)
+        try:
+            if fr and fr.evaluate("() => !!window.__climb"): break
+        except Exception:
+            pass
+        r.page.wait_for_timeout(500)
+    r.expect(fr is not None and fr.evaluate("() => !!window.__climb"), "the climb did not load in its frame")
+    fr.evaluate("() => window.__climb.enter(2)")
+    t0 = time.time()
+    while time.time() - t0 < 40 and not fr.evaluate("() => window.__climb.state().vista.ready"): r.page.wait_for_timeout(400)
+    # the clock is kept in the game's own page: it starts when the climb says the edge is reached and stops when the Alba's link is the thing under the pointer
+    r.js("""() => { window.__wayOn = { t0: 0, t1: 0 }; var iv = setInterval(function () { var w = window.__wayOn, f = document.getElementById('cpc-frame');
+      if (!w.t0) { try { if (f && f.contentWindow.__climb.state().done) w.t0 = performance.now(); } catch (e) {} return; }
+      var p = document.querySelector('tw-story > tw-passage:not(.dss-ghost)'), pane = p && p.querySelector('.ending-pane'); if (!pane) return;
+      var l = [].filter.call(pane.querySelectorAll('tw-link'), function (x) { return x.getBoundingClientRect().width > 0; })[0]; if (!l) return;
+      var b = l.getBoundingClientRect(), e = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2), fo = f ? +getComputedStyle(f).opacity : 0, under = !f || f.getAttribute('data-under') === '1';
+      if (e && (e === l || l.contains(e)) && (fo < 0.15 || under) && +getComputedStyle(pane).opacity > 0.6) { w.t1 = performance.now(); w.text = l.textContent.trim(); clearInterval(iv); } }, 50); }""")
+    fr.evaluate("() => { var c = window.__climb; c.at(c.state().door - 1); c.auto(true); }")
+    r.wait_for("() => window.__wayOn.t1 > 0", 40000, "the Alba's link on top after the roof's edge")
+    r.page.screenshot(path=os.path.join(SHOTS, "climb-way-on.png"))
+    w = r.js("() => window.__wayOn")
+    dt = (w["t1"] - w["t0"]) / 1000.0
+    # the view behind the words is the climb's own, already built: the Alba builds none (that build held the page still for about six seconds)
+    st = r.js("() => { var f = document.getElementById('cpc-frame'), a = document.querySelector('tw-story > tw-passage:not(.dss-ghost) .dawn-approach-iframe'); return { under: !!f && f.getAttribute('data-under') === '1', z: f ? getComputedStyle(f).zIndex : null, own: a ? (a.getAttribute('src') || '') : null, ground: getComputedStyle(document.querySelector('tw-story')).backgroundImage, cls: document.documentElement.className }; }")
+    r.expect(st["under"] and st["z"] == "0" and st["own"] == "" and st["ground"] == "none", "the climb's view is not standing under the Alba's words, or the Alba built its own (%r)" % st)
+    CAM = "() => { try { var c = document.getElementById('cpc-frame').contentWindow.document.getElementById('vistaf').contentWindow.camera; return [+c.position.x.toFixed(3), +c.position.y.toFixed(3), +c.position.z.toFixed(3)]; } catch (e) { return null; } }"
+    r.page.wait_for_timeout(2500)
+    c0 = r.js(CAM); r.page.wait_for_timeout(700); c1 = r.js(CAM)
+    r.expect(c0 is not None and c0 == c1, "under the words the view should be held still (%r then %r)" % (c0, c1))
+    r.page.screenshot(path=os.path.join(SHOTS, "climb-way-on-words.png"))
+    q = r.js("() => { var l = [].filter.call(document.querySelectorAll('tw-story > tw-passage:not(.dss-ghost) .ending-pane tw-link'), function (x) { return x.getBoundingClientRect().width > 0; })[0], b = l.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }")
+    r.page.mouse.click(q[0], q[1])
+    r.page.wait_for_timeout(5000)
+    c2 = r.js(CAM)
+    r.expect(c2 is not None and c2 != c1, "after %s the view did not move (%r then %r)" % (w.get("text"), c1, c2))
+    ov = r.js("() => { var d = document.querySelector('tw-story > tw-passage:not(.dss-ghost) .dawn-approach'), p = d && d.querySelector('.centre-pent-overlay'); return { ready: !!d && d.classList.contains('iframe-ready'), z: d ? getComputedStyle(d).zIndex : null, pent: p ? +getComputedStyle(p).opacity : -1 }; }")
+    r.expect(ov["ready"] and ov["z"] == "9999", "after the press the Alba's overlays are not over the view (%r)" % ov)
+    r.page.screenshot(path=os.path.join(SHOTS, "climb-way-on-after.png"))
+    r.wait_for("() => /^(White|Black) page$/.test(((document.getElementById('dss-pn') || {}).textContent || '').trim())", 30000, "the White or Black page after the Alba")
+    r.page.wait_for_timeout(1200)
+    left = r.js("() => ({ frame: !!document.getElementById('cpc-frame'), cls: document.documentElement.classList.contains('dss-climb-view'), flag: !!window.__dssClimbView })")
+    r.expect(not left["frame"] and not left["cls"] and not left["flag"], "the climb's view was left behind after the Alba (%r)" % left)
+    r.info = "%.1f s from the roof's edge to %s" % (dt, w.get("text"))
+    r.expect(dt < 4.0, "from the roof's edge to a pressable way on took %.1f s" % dt)
+
 @check("centre-point-climb", "2026-11-30 (Sam: \"now I have the waterloo walk at the end of the whole game, everything else looks a bit lame ... build me a similar walking simulator for climbing to the roof of centre point to have after the 'climb it' button\"; \"just climbing up the stairs of a skyscraper and onto the roof\"): CLIMB IT at Centre Point lays the climb over the page; holding Climb takes you up the stair; the stair is met again high in the tower; the roof door opens and you stand on the roof at the tower's height; at the roof's edge the page turns to the Alba and the frame goes. Proved by planting CLIMB IT's link back on the Alba (no frame).")
 def centre_point_climb(r):
     if SWAPS: scratch_passage(r, "T-nothing", "")
@@ -7076,7 +7130,7 @@ def centre_point_climb(r):
     r.wait_for("() => /^Alba (Complete|Incomplete)$/.test(((document.getElementById('dss-pn') || {}).textContent || '').trim())", 60000, "the Alba after the roof's edge")
     r.expect(out["vista"]["use"] is True, "the roof did not take the game's own view of Oxford Street (%r)" % out["vista"])
     end = fr.evaluate("() => { var s = window.__climb.state(), f = document.getElementById('vistaf'); return { on: s.vista.on, settle: s.vista.settle, gone: document.getElementById('view').classList.contains('gone'), src: f.getAttribute('src') || '', three: !!(f.contentWindow && f.contentWindow.THREE) }; }") if not fr.is_detached() else None
-    r.wait_for("() => !document.getElementById('cpc-frame')", 15000, "the climb's frame is still over the page after the roof")
+    r.wait_for("() => { var f = document.getElementById('cpc-frame'); return !f || f.getAttribute('data-under') === '1'; }", 15000, "the climb's frame is still over the page after the roof")   # 2026-12-03: with the game's view up, the frame goes under the Alba's words and is the Alba's view
     r.expect(end is None or (end["on"] and "oxford-street-from-centre-point-3d-static.html" in end["src"] and end["three"]), "at the roof's edge the view was not the game's Oxford Street page (%r)" % end)
     beds = r.js("() => { var a = window.dssAudio; return { climb: !!(a && a.bedPlaying('piano-climb')), whole: !!(a && a.bedPlaying('piano-eoin')) }; }")
     r.expect(beds["whole"] and not beds["climb"], "on the Alba the whole piano should still play, and no first-part loop (whole %s, loop %s)" % (beds["whole"], beds["climb"]))

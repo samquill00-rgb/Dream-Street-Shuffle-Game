@@ -7152,8 +7152,9 @@ def way_out_slip_skipped_when_held(r):
 
 @check("exits-climb-or-escape", "2026-12-03 (Sam: \"the waterloo exist is too god to waste so should be offered for every wexit\"; his labels, 'Climb the tower' and 'escape'): at the foot of Centre Point there are two buttons side by side, CLIMB THE TOWER and ESCAPE, both whole in the window and not over each other. ESCAPE turns to the walk to Waterloo and lays the walk over the page; CLIMB THE TOWER still starts the climb (centre-point-climb).")
 def exits_climb_or_escape(r):
-    if SWAPS: scratch_passage(r, "T-nothing", "")
-    r.go("Approach Centre Point", wait=5000)
+    # 2026-12-04 (Sam: "The train should not be able to end a failed night, it's the escape"): ESCAPE is offered only on a night that passes the white ending's test, so this starts from one
+    scratch_passage(r, "T-exits-held", '(display: "Night Resets")(display: "Test Start 3 Set")(set: $alba to (a: $alba1, $alba2, $alba3))(set: $lilyCount to 5)(set: $haunts to (a: $haunt1, $haunt2, $haunt3, $haunt6, $haunt7, $haunt10))(go-to: "Approach Centre Point")')
+    r.go("T-exits-held", wait=5000)
     r.wait_for("() => { var b = document.querySelectorAll('#cp-wrap .dss-climb-button'); return b.length === 2 && +getComputedStyle(b[0]).opacity > 0.9 && +getComputedStyle(b[1]).opacity > 0.9; }", 40000, "both ways out at the foot of Centre Point")
     for w, h in ((1440, 900), (1536, 730), (1024, 700)):   # his laptop window is about 730 tall; a sideways tablet
         r.page.set_viewport_size({"width": w, "height": h}); r.page.wait_for_timeout(600)
@@ -7190,29 +7191,39 @@ def exits_climb_or_escape(r):
     r.wait_for("() => { var p = document.querySelector('tw-story > tw-passage:not(.dss-ghost) .ending-pane'); if (!p) return false; var q = p.getBoundingClientRect(); return +getComputedStyle(p).opacity > 0.9 && q.top >= 0 && q.bottom <= innerHeight && !!p.closest('tw-passage').querySelector('tw-link'); }", 30000, "the Alba's words and a way on after the train (by ESCAPE)")
     r.page.screenshot(path=os.path.join(SHOTS, "exits-climb-or-escape-alba.png"))
 
-@check("escape-past-the-slip", "2026-12-04 (the fault of 3 Dec, \"it gets stuck and there no way on\", looked for on the other road): with the poem whole and too little else held, THE WAY OUT slip comes up over the walk to Waterloo; the train's hidden press must still turn the page to the Alba with the slip up.")
-def escape_past_the_slip(r):
-    scratch_passage(r, "T-escape-slip", '(display: "Night Resets")(display: "Test Start 3 Set")(set: $alba to (a: $alba1, $alba2, $alba3))(set: $albaWholeSlipShown to false)(set: $lilyCount to 1)(go-to: "Approach Centre Point")')
-    r.go("T-escape-slip", wait=3000)
-    r.wait_for("() => { var b = document.querySelector('#cp-wrap .dss-escape-button'); return !!b && +getComputedStyle(b).opacity > 0.9; }", 40000, "ESCAPE at the foot of Centre Point")
-    r.page.locator("#cp-wrap .dss-escape-button").click()
-    r.wait_for("() => !!document.getElementById('ww-frame')", 15000, "the walk's frame after ESCAPE")
-    t0 = time.time(); fr = None
-    while time.time() - t0 < 60:
-        fr = next((f for f in r.page.frames if "waterloo-walk.html" in f.url), None)
-        try:
-            if fr and fr.evaluate("() => !!window.__walk"): break
-        except Exception:
-            pass
-        r.page.wait_for_timeout(500)
-    r.expect(fr is not None and fr.evaluate("() => !!window.__walk"), "the walk did not load in its frame")
-    r.page.wait_for_timeout(6000)
-    slip = r.js("() => [].some.call(document.querySelectorAll('.dss-hint-slip:not(.out)'), function (e) { return e.textContent.indexOf('THE WAY OUT') >= 0 && e.getClientRects().length > 0; })")
-    r.page.screenshot(path=os.path.join(SHOTS, "escape-past-the-slip-walk.png"))
-    r.info = "THE WAY OUT slip over the walk: %s" % slip
-    fr.evaluate("() => { window.__walk.choices.cans = false; window.__walk.enter(8); }")
-    r.wait_for("() => /^Alba (Complete|Incomplete)$/.test(((document.getElementById('dss-pn') || {}).textContent || '').trim())", 70000, "the Alba after the train, with THE WAY OUT slip %s" % ("up" if slip else "not up"))
-    r.wait_for("() => !document.getElementById('ww-frame')", 15000, "the walk's frame is still over the page after the train")
+@check("train-road-has-its-own-line", "2026-12-04 (Sam, writing the words for the road that ends on the train: \"change to 'London is all before you in its bruised capillaries.'\"): after the train the Alba page opens on his line, not the roof's 'St. Giles, at your feet'; reached without the train, the roof's words stand, and the climb clears the train's mark.")
+def train_road_has_its_own_line(r):
+    pane = "() => { var p = document.querySelector('tw-story > tw-passage:not(.dss-ghost) .ending-pane'); return p ? p.textContent : ''; }"
+    scratch_passage(r, "T-train-line", '(display: "Night Resets")(display: "Test Start 3 Set")(go-to: "Waterloo Out")')
+    r.go("T-train-line", wait=3000)
+    r.wait_for("() => !!document.querySelector('tw-story > tw-passage:not(.dss-ghost) .ending-pane')", 20000, "the Alba page after the train")
+    t = r.js(pane)
+    r.expect(t.strip().startswith("London is all before you in its bruised capillaries."), "after the train the Alba opens: %r" % t.strip()[:90])
+    r.expect("St. Giles" not in t, "after the train the Alba still speaks from the roof")
+    # 2026-12-04 (Sam: "the sanctum again shouldn't have a failed night"): this start does not hold the whole poem, and the train still ends on the white road
+    r.expect(r.js("() => ((document.getElementById('dss-pn') || {}).textContent || '').trim()") == "Alba Complete", "the train ended a night on the dark page")
+    r.expect("Traveller, wake!" in t and "Traveller, sleep!" not in t, "after the train the way on is not Traveller, wake!")
+    r.page.unroute("**/" + HTML + "*")
+    scratch_passage(r, "T-roof-line", '(display: "Night Resets")(display: "Test Start 3 Set")(go-to: "Alba Incomplete")')
+    r.go("T-roof-line", wait=3000)
+    r.wait_for("() => !!document.querySelector('tw-story > tw-passage:not(.dss-ghost) .ending-pane')", 20000, "the Alba page off the roof")
+    t = r.js(pane)
+    r.expect("St. Giles, at your feet" in t and "in its bruised capillaries" not in t, "off the roof the Alba opens: %r" % t.strip()[:90])
+    src = open(TWEE, encoding="utf-8").read() if "TWEE" in globals() else open("Dream Street Shuffle.twee", encoding="utf-8").read()
+    i = src.index(":: Climb Centre Point [piano-bed]"); r.expect("(set: $trainOut to false)" in src[i:i + 400], "the climb no longer clears the train's mark, so a later roof would speak the train's line")
+
+@check("no-escape-on-a-failed-night", "2026-12-04 (Sam, reversing 'offered for every exit' for a night that fails: \"The train should not be able to end a failed night, it's the escape\"): at the foot of Centre Point a night that does not pass the white ending's test (here the poem whole, one flower) is offered CLIMB THE TOWER alone, centred, whole in the window and on top; there is no ESCAPE button and no hidden Escape link. This retires escape-past-the-slip, whose road no longer exists.")
+def no_escape_on_a_failed_night(r):
+    scratch_passage(r, "T-escape-failed", '(display: "Night Resets")(display: "Test Start 3 Set")(set: $alba to (a: $alba1, $alba2, $alba3))(set: $lilyCount to 1)(go-to: "Approach Centre Point")')
+    r.go("T-escape-failed", wait=3000)
+    r.wait_for("() => { var b = document.querySelector('#cp-wrap .dss-climb-button'); return !!b && +getComputedStyle(b).opacity > 0.9; }", 40000, "CLIMB THE TOWER at the foot of Centre Point on a failed night")
+    r.page.wait_for_timeout(1500)
+    r.page.screenshot(path=os.path.join(SHOTS, "no-escape-on-a-failed-night.png"))
+    g = r.js("() => { var bs = document.querySelectorAll('#cp-wrap .dss-climb-button'), b = bs[0], q = b.getBoundingClientRect(); return { n: bs.length, t: [].map.call(bs, function (x) { return x.textContent.trim(); }), link: !!document.querySelector('.cp-escape tw-link'), l: q.left, r: q.right, tp: q.top, b: q.bottom, w: innerWidth, h: innerHeight, on: document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2) === b }; }")
+    r.expect(g["t"] == ["CLIMB THE TOWER"], "a failed night is offered %r at the foot of the tower" % g["t"])
+    r.expect(not g["link"], "a failed night still has the hidden Escape link on the page")
+    r.expect(g["l"] >= 0 and g["r"] <= g["w"] and g["tp"] >= 0 and g["b"] <= g["h"] and g["on"], "CLIMB THE TOWER alone is off the window or under something (%r)" % g)
+    r.expect(abs((g["l"] + g["r"]) / 2 - g["w"] / 2) < 4, "CLIMB THE TOWER alone is not centred (middle at %d of %d)" % ((g["l"] + g["r"]) / 2, g["w"]))
 
 @check("no-pocket-pane-over-the-endings", "2026-12-04 (found playing ESCAPE with a key held): the IN YOUR POCKET pane and the blue pillar stood over the walk to Waterloo and over the climb, which fill the window and cover the meters. With a key in the pocket neither is drawn while the walk or the climb is up.")
 def no_pocket_pane_over_the_endings(r):

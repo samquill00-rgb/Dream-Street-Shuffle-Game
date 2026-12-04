@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>England from the train</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #d9d6cc; overflow: hidden; }
+  #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #fault { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); display: none; max-width: 80vw; padding: 16px 20px; font: 16px/1.5 Georgia, serif; color: #e9dfc8; text-align: center; background: rgba(18, 16, 14, .9); border: 1px solid rgba(233, 223, 200, .45); border-radius: 4px; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="fault"></div>
+<script src="vendor/three/three.min.js"></script>
+<script>
+/* England from the train. 2026-12-04 (Sam, on the page that follows the train out of Waterloo: "let's change the view and make it in the
+   context of these words": "And after all, it is to England you return; deep England with its staffies and its cockfights, its reigning
+   pubs and alabaster weather. Where it is still possible to disappear."). The view that stands behind the Alba's words on the road that
+   ends on the train, in place of the view from the roof of Centre Point: the carriage window, and past it the country under a white sky:
+   fields and hedges, a lane, a pub with its sign, a church tower, the low hills going into the mist. No rain (his rule), nobody in the
+   picture, no reflection in the glass.
+   It keeps the roof view's two manners so the game treats it the same way: with ?hold=1 it stands still until window.__oxGo() is called
+   (the wake link), and window.__oxPause freezes it. Once let go, the train gathers way and the country goes by. */
+(function () {
+  function fail(msg) { var f = document.getElementById('fault'); if (f) { f.textContent = 'The view from the train could not be drawn: ' + msg; f.style.display = 'block'; } window.__engFault = msg; }
+  window.addEventListener('error', function (e) { fail(e.message || 'a script did not load'); }, true);
+  if (!window.THREE) { fail('the 3D library did not load.'); return; }
+  var canvas = document.getElementById('view'), renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { fail('this browser would not start 3D drawing.'); return; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  var SKY_TOP = 0xcfcdc6, SKY_LOW = 0xece6d6, MIST = 0xdcd8cc;
+  var scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(MIST, 0.0034);
+  var camera = new THREE.PerspectiveCamera(46, 1, 0.05, 6000);
+  /* the seat by the window on the left of the carriage, facing the way the train goes (+x); the eye is turned out of the window and a little forward */
+  var EYE = new THREE.Vector3(0, 2.62, 1.42), LOOK = new THREE.Vector3(30, 2.3, -60);
+  camera.position.copy(EYE); camera.lookAt(LOOK);
+
+  var seed = 20261204; function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+  function R(a, b) { return a + (b - a) * rnd(); }
+  function shade(hex, k) { var c = new THREE.Color(hex); c.r *= k; c.g *= k; c.b *= k; return c; }
+
+  /* ---------- the sky: alabaster, a low warm band, the sun a white coin behind the cloud ---------- */
+  (function () {
+    var c = document.createElement('canvas'); c.width = 16; c.height = 512; var g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 512);
+    gr.addColorStop(0, '#c4c3bf'); gr.addColorStop(0.42, '#d6d3ca'); gr.addColorStop(0.68, '#e9e3d4'); gr.addColorStop(0.8, '#f1e7d2'); gr.addColorStop(0.9, '#e6dfcf'); gr.addColorStop(1, '#dcd8cc');
+    g.fillStyle = gr; g.fillRect(0, 0, 16, 512);
+    var t = new THREE.CanvasTexture(c); t.magFilter = THREE.LinearFilter;
+    var sky = new THREE.Mesh(new THREE.SphereGeometry(5000, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.56), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, depthWrite: false }));
+    sky.position.y = -260; scene.add(sky);
+    /* long bars of cloud, a tone darker and a tone lighter than the sky, so the white has weather in it */
+    var cc = document.createElement('canvas'); cc.width = 1024; cc.height = 256; var cg = cc.getContext('2d');
+    for (var i = 0; i < 70; i++) { var x = rnd() * 1024, y = 30 + rnd() * 200, w = 120 + rnd() * 380, h = 6 + rnd() * 22, dark = rnd() < 0.6; [x - 1024, x, x + 1024].forEach(function (xx) { var rg2 = cg.createRadialGradient(xx, y, 0, xx, y, w / 2); rg2.addColorStop(0, dark ? 'rgba(150,150,150,0.20)' : 'rgba(255,252,244,0.26)'); rg2.addColorStop(1, 'rgba(200,200,200,0)'); cg.save(); cg.translate(xx, y); cg.scale(1, h / (w / 2)); cg.translate(-xx, -y); cg.fillStyle = rg2; cg.fillRect(xx - w / 2, y - w / 2, w, w); cg.restore(); }); }
+    var ct = new THREE.CanvasTexture(cc); ct.wrapS = THREE.RepeatWrapping; ct.repeat.set(3, 1);
+    var cl = new THREE.Mesh(new THREE.CylinderGeometry(4200, 4200, 1500, 48, 1, true), new THREE.MeshBasicMaterial({ map: ct, side: THREE.BackSide, transparent: true, fog: false, depthWrite: false })); cl.position.y = 780; scene.add(cl); scene.userData.cloud = cl;
+    var sc = document.createElement('canvas'); sc.width = sc.height = 256; var sg = sc.getContext('2d'), s2 = sg.createRadialGradient(128, 128, 0, 128, 128, 128);
+    s2.addColorStop(0, 'rgba(255,255,250,1)'); s2.addColorStop(0.11, 'rgba(255,254,246,0.96)'); s2.addColorStop(0.16, 'rgba(255,248,230,0.42)'); s2.addColorStop(0.5, 'rgba(255,244,220,0.12)'); s2.addColorStop(1, 'rgba(255,244,220,0)');
+    sg.fillStyle = s2; sg.fillRect(0, 0, 256, 256);
+    var sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(sc), fog: false, depthWrite: false, transparent: true })); sun.scale.set(1500, 1500, 1); sun.position.set(2100, 470, -3300); scene.add(sun);
+  })();
+  scene.add(new THREE.HemisphereLight(0xf4f1e8, 0x6a6a58, 0.95));
+  var dl = new THREE.DirectionalLight(0xfff3dc, 0.38); dl.position.set(0.5, 0.6, -0.8); scene.add(dl);
+
+  /* ---------- the far hills: three ridges, each a little paler, sliding at their own pace ---------- */
+  var ridges = [];
+  function ridge(z, base, amp, col, period, pace) {
+    var n = 240, W = period * 3, sh = new THREE.Shape(), ph = [R(0, 6), R(0, 6), R(0, 6)]; sh.moveTo(-W / 2, -40);
+    for (var i = 0; i <= n; i++) { var u = i / n, a = u * 3 * Math.PI * 2; sh.lineTo(-W / 2 + u * W, base + amp * (0.5 + 0.34 * Math.sin(a + ph[0]) + 0.22 * Math.sin(a * 2 + ph[1]) + 0.12 * Math.sin(a * 5 + ph[2]))); }
+    sh.lineTo(W / 2, -40);
+    var m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: col, fog: false })); m.position.z = z; scene.add(m); ridges.push({ m: m, period: period, pace: pace });
+  }
+  ridge(-3600, 30, 150, 0xcbcbc2, 2600, 0.035); ridge(-2500, 14, 120, 0xb9bcb0, 2100, 0.06); ridge(-1500, 4, 84, 0xa3a898, 1700, 0.11);
+
+  /* ---------- the country: one strip 900 m long, laid three times end to end and slid past; boxes, crowns and roofs are each one instanced mesh ---------- */
+  var L = 900, world = new THREE.Group(); scene.add(world);
+  var boxes = [], balls = [], roofs = [];
+  function box(x, y, z, sx, sy, sz, col, ry) { boxes.push({ x: x, y: y, z: z, sx: sx, sy: sy, sz: sz, c: col, ry: ry || 0 }); }
+  function ball(x, y, z, sx, sy, sz, col) { balls.push({ x: x, y: y, z: z, sx: sx, sy: sy, sz: sz, c: col, ry: R(0, 3) }); }
+  function roof(x, y, z, len, h, depth, col, ry) { roofs.push({ x: x, y: y, z: z, sx: depth, sy: h, sz: len, c: col, ry: ry || 0 }); }
+  var GREENS = [0x7b8660, 0x869066, 0x727d58, 0x8d9470, 0x6c7652, 0x959a78], EARTH = [0x7d7260, 0x8a7d66, 0x9c937a, 0xa9a184];
+  /* the ground itself, and the fields on it: long low slabs so the nearer ones hide the feet of the further */
+  box(0, -0.6, -1500, L + 2, 1, 3000, 0x7f8963);
+  var z = -16, row = 0;
+  while (z > -900) {
+    var depth = R(34, 90) * (1 + row * 0.16), x = -L / 2;
+    while (x < L / 2) {
+      var w = Math.min(R(60, 190), L / 2 - x), plough = rnd() < 0.24, col = plough ? EARTH[(rnd() * EARTH.length) | 0] : GREENS[(rnd() * GREENS.length) | 0];
+      box(x + w / 2, -0.08 + rnd() * 0.04, z - depth / 2, w, 0.1, depth, col);
+      /* the hedge down its side and along its back, with a tree or two standing in it */
+      hedge(x + w, z - depth / 2, depth, true); if (rnd() < 0.85) hedge(x + w / 2, z - depth, w, false);
+      if (!plough && rnd() < 0.3 && z > -400) sheep(x + w / 2, z - depth / 2, w * 0.3, depth * 0.3);
+      x += w;
+    }
+    z -= depth; row++;
+  }
+  function hedge(x, z, len, along) {
+    var h = R(1.3, 2.1), col = shade(0x3d4630, R(0.85, 1.1));
+    if (along) box(x, h / 2, z, R(1.4, 2.2), h, len, col); else box(x, h / 2, z, len, h, R(1.4, 2.2), col);
+    var n = (len / 60) | 0;
+    for (var i = 0; i < n; i++) if (rnd() < 0.7) { var t = R(-0.5, 0.5) * len; tree(along ? x : x + t, along ? z + t : z, R(0.8, 1.35)); }
+  }
+  function tree(x, z, k) {
+    /* a hedgerow oak in the back end of the year: a dark trunk and a crown thinned to its bones */
+    var th = 3.2 * k, col = shade(0x3a3d30, R(0.8, 1.15));
+    box(x, th / 2, z, 0.55 * k, th, 0.55 * k, 0x2c2a24);
+    ball(x, th + 2.6 * k, z, 4.4 * k, 3.3 * k, 4.2 * k, col);
+    ball(x + R(-2, 2) * k, th + 1.5 * k, z + R(-1.5, 1.5) * k, 2.8 * k, 2.1 * k, 2.8 * k, shade(col.getHex(), 0.9));
+    ball(x + R(-1.6, 1.6) * k, th + 4.3 * k, z + R(-1, 1) * k, 2.4 * k, 1.9 * k, 2.4 * k, shade(col.getHex(), 1.12));
+  }
+  function sheep(x, z, sx, sz) { var n = 4 + (rnd() * 8 | 0); for (var i = 0; i < n; i++) { var px = x + R(-1, 1) * sx, pz = z + R(-1, 1) * sz; ball(px, 0.55, pz, 0.62, 0.42, 0.4, 0xd8d4c6); box(px + 0.55, 0.62, pz, 0.24, 0.22, 0.2, 0x35322c); } }
+  function house(x, z, w, d, h, wall, tile, ry, chimney) {
+    box(x, h / 2, z, w, h, d, wall, ry); roof(x, h, z, w + 0.5, d * 0.52, d + 0.6, tile, ry);
+    if (chimney) { var cx = Math.cos(ry) * (w * 0.32), cz = -Math.sin(ry) * (w * 0.32); box(x + cx, h + d * 0.42, z + cz, 0.7, 1.7, 0.7, 0x6d4f40, ry); }
+  }
+  var lit = [];
+  /* the village: a lane coming down to the line, the pub at the lane's end with its sign on a post, cottages, a farm, and the church behind */
+  (function () {
+    var vx = 150, vz = -96;
+    box(vx - 30, 0.02, vz - 70, 6.5, 0.06, 240, 0x8b877a, 0.16);
+    box(vx + 40, 0.02, vz - 8, 190, 0.06, 5.5, 0x8b877a, -0.05);
+    /* the pub: long, limewashed, a slate roof, two chimneys, a lamp over the door and two windows with the lights on */
+    house(vx, vz, 19, 8.5, 5.6, 0xe6e1d2, 0x565a5e, -0.05, true); box(vx - 6.6, 6.9, vz - 0.3, 0.8, 1.9, 0.8, 0x6d4f40, -0.05);
+    box(vx + 12.5, 1.9, vz - 1.4, 7, 3.8, 6, 0xd9d3c2, -0.05); roof(vx + 12.5, 3.8, vz - 1.4, 7.4, 2.4, 6.5, 0x565a5e, -0.05);
+    box(vx - 1, 1.2, vz + 4.32, 1.3, 2.4, 0.12, 0x2a3326, -0.05);
+    [[-6, 1.9], [4.6, 1.9], [-6, 4.3], [-1, 4.3], [4.6, 4.3]].forEach(function (q, i) { var on = i < 2; box(vx + q[0], q[1], vz + 4.33 - q[0] * 0.05, 1.5, 1.3, 0.1, on ? 0xf4c877 : 0x3a4048, -0.05); if (on) lit.push([vx + q[0], q[1], vz + 4.5 - q[0] * 0.05]); });
+    /* the sign: a post by the lane, a bracket, a board hung from it. Blank at this distance, as a pub sign is from a train */
+    box(vx - 14, 2.6, vz + 9, 0.26, 5.2, 0.26, 0x24221e); box(vx - 13.1, 5.0, vz + 9, 2.0, 0.14, 0.14, 0x24221e); box(vx - 12.9, 4.0, vz + 9, 1.5, 1.7, 0.1, 0x3d2f2a); box(vx - 12.9, 4.0, vz + 9.07, 1.2, 1.4, 0.04, 0xb9a06a);
+    /* the yard wall and a bench against the front */
+    box(vx + 3, 0.5, vz + 12, 44, 1.0, 0.5, 0x8d897c, -0.05); box(vx + 5, 0.45, vz + 5.4, 2.6, 0.12, 0.6, 0x4a3a2c, -0.05);
+    /* cottages up the lane */
+    var walls = [0xd8d2c0, 0xb8a58a, 0xa7836a, 0xcfc8b4, 0x9b8f7c], tiles = [0x6b4a3c, 0x565a5e, 0x7a5646, 0x5a5048];
+    for (var i = 0; i < 9; i++) { var side = i % 2 ? 1 : -1, cz = vz - 30 - i * 15 + R(-3, 3), cx = vx - 30 + (cz - vz + 70) * -0.16 + side * R(13, 20); house(cx, cz, R(8, 12), R(6, 7.5), R(4.6, 5.8), walls[(rnd() * walls.length) | 0], tiles[(rnd() * tiles.length) | 0], 0.16 + (side > 0 ? 0 : 0) + R(-0.12, 0.12) + Math.PI / 2, rnd() < 0.8); if (rnd() < 0.5) tree(cx + side * R(8, 12), cz + R(-5, 5), R(0.7, 1.05)); }
+    /* the church: nave, chancel, a square west tower with a low cap; yews in the yard */
+    var kx = vx - 78, kz = vz - 150, st = 0x9d998a;
+    box(kx, 4.2, kz, 22, 8.4, 9, st); roof(kx, 8.4, kz, 22.4, 4.4, 9.6, 0x61655f, 0); box(kx + 15.5, 3.2, kz, 9, 6.4, 7, st); roof(kx + 15.5, 6.4, kz, 9.3, 3.4, 7.5, 0x61655f, 0);
+    box(kx - 14.5, 10.5, kz, 7.4, 21, 7.4, shade(st, 0.94)); box(kx - 14.5, 21.4, kz, 8.1, 0.9, 8.1, shade(st, 0.86));
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { box(kx - 14.5 + q[0] * 3.7, 22.6, kz + q[1] * 3.7, 0.7, 1.6, 0.7, shade(st, 0.86)); });
+    box(kx - 14.5, 15.5, kz + 3.75, 1.3, 2.6, 0.1, 0x2d2f30);
+    for (var y = 0; y < 5; y++) ball(kx + R(-26, 30), 3.2, kz + R(12, 22), 3.6, 6.4, 3.6, 0x2b3327);
+    for (var s = 0; s < 14; s++) box(kx + R(-24, 26), 0.5, kz + R(9, 20), 0.5, 1.0, 0.16, 0x8f8b7e, R(-0.2, 0.2));
+    /* a farm away to the left of it: the house, a long barn, a black tin shed */
+    var fx = -250, fz = -210; house(fx, fz, 13, 8, 6.2, 0xa48670, 0x5a5048, 0.3, true); house(fx + 26, fz - 10, 30, 10, 5.5, 0x5b4a3c, 0x6b4a3c, 0.2, false); box(fx - 20, 3, fz - 16, 16, 6, 11, 0x2b2c2c, 0.3); roof(fx - 20, 6, fz - 16, 16.3, 2.2, 11.4, 0x343535, 0.3);
+    for (var t2 = 0; t2 < 7; t2++) tree(fx + R(-50, 60), fz + R(-45, 20), R(0.9, 1.4));
+    /* a copse on a rise, and the odd tree out alone in a field */
+    for (var c2 = 0; c2 < 26; c2++) tree(380 + R(-34, 34) - L * (c2 % 2 ? 0 : 0), -330 + R(-26, 26), R(0.9, 1.5));
+    for (var c3 = 0; c3 < 22; c3++) tree(R(-L / 2, L / 2), R(-640, -40), R(0.9, 1.5));
+  })();
+  /* ---------- the lineside: the cess, the fence, the telegraph poles, bramble on the bank ---------- */
+  box(0, -0.2, -5.5, L + 2, 0.5, 9, 0x6f6a5c); box(0, 0.05, -11.5, L + 2, 0.3, 4, 0x66704e);
+  box(0, 1.05, -9.6, L + 2, 0.07, 0.07, 0x4b4f52); box(0, 0.62, -9.6, L + 2, 0.07, 0.07, 0x4b4f52);
+  for (var fp = -L / 2; fp < L / 2; fp += 3) box(fp, 0.6, -9.6, 0.1, 1.3, 0.1, 0x55504a);
+  for (var tp = -L / 2 + 20; tp < L / 2; tp += 60) { box(tp, 3.9, -7.6, 0.24, 7.8, 0.24, 0x3b332b); box(tp, 7.1, -7.6, 0.14, 0.14, 2.0, 0x3b332b); box(tp, 6.5, -7.6, 0.14, 0.14, 1.6, 0x3b332b); }
+  for (var bb = 0; bb < 260; bb++) ball(R(-L / 2, L / 2), 0.3, R(-14.5, -10.2), R(0.8, 2.2), R(0.6, 1.3), R(0.7, 1.5), shade(rnd() < 0.3 ? 0x6b6248 : 0x4a5238, R(0.8, 1.15)));
+  /* dead grass and dock standing along the fence */
+  for (var dg = 0; dg < 500; dg++) box(R(-L / 2, L / 2), 0.35, R(-12.5, -9.9), 0.05, R(0.4, 0.9), 0.05, shade(0x9a8f6a, R(0.8, 1.2)), R(0, 3));
+
+  /* one mottle laid over every surface, so nothing is a clean flat colour */
+  var MOTTLE = (function () { var c = document.createElement('canvas'); c.width = c.height = 256; var g = c.getContext('2d'), d = g.createImageData(256, 256), i, v; for (i = 0; i < 256 * 256; i++) { v = 205 + ((rnd() * 50) | 0); d.data[i * 4] = v; d.data[i * 4 + 1] = v; d.data[i * 4 + 2] = v - 6; d.data[i * 4 + 3] = 255; } g.putImageData(d, 0, 0); for (i = 0; i < 160; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.05)'; g.beginPath(); g.ellipse(rnd() * 256, rnd() * 256, 6 + rnd() * 40, 3 + rnd() * 14, rnd() * 3, 0, 6.3); g.fill(); } var t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
+  function instanced(geo, list, flat) {
+    var mat = new THREE.MeshLambertMaterial({ flatShading: !!flat, map: MOTTLE }), n = list.length * 3, im = new THREE.InstancedMesh(geo, mat, n), d = new THREE.Object3D(), c = new THREE.Color(), k = 0;
+    for (var copy = -1; copy <= 1; copy++) for (var i = 0; i < list.length; i++) { var b = list[i]; d.position.set(b.x + copy * L, b.y, b.z); d.rotation.set(0, b.ry, 0); d.scale.set(b.sx, b.sy, b.sz); d.updateMatrix(); im.setMatrixAt(k, d.matrix); im.setColorAt(k, c.set(b.c && b.c.isColor ? b.c : b.c)); k++; }
+    im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.frustumCulled = false; world.add(im); return im;
+  }
+  instanced(new THREE.BoxGeometry(1, 1, 1), boxes, false);
+  instanced(new THREE.IcosahedronGeometry(0.5, 1), balls, true);
+  /* a roof is a three-sided prism lying along z: unit depth (x), unit height (y), unit length (z), its foot at y = 0 */
+  (function () { var g = new THREE.BufferGeometry(), v = [-0.5, 0, -0.5, 0.5, 0, -0.5, 0, 1, -0.5, -0.5, 0, 0.5, 0.5, 0, 0.5, 0, 1, 0.5], idx = [0, 2, 1, 3, 4, 5, 0, 3, 5, 0, 5, 2, 1, 2, 5, 1, 5, 4]; g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(idx); g = g.toNonIndexed(); g.computeVertexNormals(); roofs.forEach(function (r) { r.ry += Math.PI / 2; }); instanced(g, roofs, true); })();
+  /* the lit windows of the pub glow a little into the white day */
+  (function () { var c = document.createElement('canvas'); c.width = c.height = 64; var g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,214,140,0.85)'); gr.addColorStop(1, 'rgba(255,214,140,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); var t = new THREE.CanvasTexture(c), m = new THREE.SpriteMaterial({ map: t, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55 }); for (var copy = -1; copy <= 1; copy++) lit.forEach(function (p) { var s = new THREE.Sprite(m); s.position.set(p[0] + copy * L, p[1], p[2]); s.scale.set(4.2, 4.2, 1); world.add(s); }); })();
+
+  /* ---------- the carriage: the wall with its window cut in it, the sill, the edge of the table. It moves with the eye, so it never slides ---------- */
+  (function () {
+    var car = new THREE.Group(); scene.add(car);
+    var wall = new THREE.Shape(); wall.moveTo(-9, -1); wall.lineTo(9, -1); wall.lineTo(9, 5); wall.lineTo(-9, 5); wall.lineTo(-9, -1);
+    function pane(cx, w) { var h = new THREE.Path(), x0 = cx - w / 2, x1 = cx + w / 2, y0 = 2.1, y1 = 3.16, r = 0.13; h.moveTo(x0 + r, y0); h.lineTo(x1 - r, y0); h.quadraticCurveTo(x1, y0, x1, y0 + r); h.lineTo(x1, y1 - r); h.quadraticCurveTo(x1, y1, x1 - r, y1); h.lineTo(x0 + r, y1); h.quadraticCurveTo(x0, y1, x0, y1 - r); h.lineTo(x0, y0 + r); h.quadraticCurveTo(x0, y0, x0 + r, y0); wall.holes.push(h); }
+    pane(1.05, 2.9); pane(4.2, 2.9); pane(-2.1, 2.9);
+    var wm = new THREE.Mesh(new THREE.ShapeGeometry(wall, 10), new THREE.MeshBasicMaterial({ color: 0x1b1c1c, fog: false })); wm.position.z = -0.02; car.add(wm);
+    /* the rubber round each pane, the sill catching the day, the luggage rack's rail above */
+    function bar(x, y, z2, sx, sy, sz, col) { var m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), new THREE.MeshBasicMaterial({ color: col, fog: false })); m.position.set(x, y, z2); car.add(m); return m; }
+    bar(0, 2.06, 0.05, 18, 0.05, 0.14, 0x55574f); bar(0, 2.02, 0.09, 18, 0.05, 0.2, 0x2a2b2a); bar(0, 3.5, 0.3, 18, 0.03, 0.03, 0x595b58);
+    /* the table by the seat, its near edge worn pale */
+    bar(1.3, 1.9, 0.5, 1.3, 0.04, 0.9, 0x2b2927); bar(1.3, 1.905, 0.955, 1.3, 0.045, 0.03, 0x6a655c);
+    /* the glass: a faint milk over the whole pane, more toward the bottom where it has not been washed */
+    var gc = document.createElement('canvas'); gc.width = 8; gc.height = 128; var gg = gc.getContext('2d'), gr = gg.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(236,232,222,0.05)'); gr.addColorStop(0.7, 'rgba(236,232,222,0.03)'); gr.addColorStop(1, 'rgba(226,220,206,0.2)'); gg.fillStyle = gr; gg.fillRect(0, 0, 8, 128);
+    var glass = new THREE.Mesh(new THREE.PlaneGeometry(18, 1.1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gc), transparent: true, depthWrite: false, fog: false })); glass.position.set(0, 2.63, -0.03); car.add(glass);
+    scene.userData.car = car;
+  })();
+
+  var held = /[?&]hold=1/.test(location.search), going = !held, t0 = 0, dist = /[?&]at=([\d.]+)/.test(location.search) ? parseFloat(RegExp.$1) : 0, speed = 0, last = performance.now(), sized = '', stopped = false, drawn = 0;
+  if (going) speed = 30;
+  window.__oxGo = function () { if (!going) { going = true; t0 = performance.now(); } };
+  window.__eng = { state: function () { return { held: !going, speed: speed, dist: dist, drawn: drawn, calls: renderer.info.render.calls }; }, scene: function () { return scene; }, camera: function () { return camera; } };
+  function size() { var w = window.innerWidth, h = window.innerHeight, k = w + 'x' + h; if (k === sized || !w || !h) return; sized = k; renderer.setSize(w, h, false); camera.aspect = w / h; /* a tall window keeps the same width of country in view */ camera.fov = w / h < 1.5 ? Math.min(74, 2 * Math.atan(Math.tan(23 * Math.PI / 180) * 1.5 / (w / h)) * 180 / Math.PI) : 46; camera.updateProjectionMatrix(); }
+  window.addEventListener('resize', size);
+  window.addEventListener('pagehide', function () { stopped = true; try { scene.traverse(function (o) { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(function (m) { if (m.map) m.map.dispose(); m.dispose(); }); }); renderer.dispose(); } catch (e) {} });
+  function frame(now) {
+    if (stopped) return; requestAnimationFrame(frame);
+    var dt = Math.min(0.1, (now - last) / 1000); last = now; size();
+    if (window.__oxPause) return;
+    if (going) { speed += (31 - speed) * Math.min(1, dt * 0.16); dist += speed * dt; }
+    world.position.x = -(((dist % L) + L) % L);
+    for (var i = 0; i < ridges.length; i++) { var r = ridges[i], o = (dist * r.pace) % r.period; r.m.position.x = -o; }
+    if (scene.userData.cloud) scene.userData.cloud.rotation.y = dist * 0.000012;
+    /* the carriage rides: a slow roll and the tick of the rail joints, both growing with the speed */
+    var k = speed / 31, tt = now / 1000;
+    camera.position.set(EYE.x, EYE.y + k * (Math.sin(tt * 1.7) * 0.006 + Math.max(0, Math.sin(tt * 7.3)) * 0.003), EYE.z + k * Math.sin(tt * 0.9) * 0.008);
+    camera.lookAt(LOOK.x, LOOK.y + k * Math.sin(tt * 1.1) * 0.12, LOOK.z);
+    scene.userData.car.position.set(0, k * Math.sin(tt * 1.7 + 0.6) * 0.003, 0);
+    renderer.render(scene, camera); drawn++;
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

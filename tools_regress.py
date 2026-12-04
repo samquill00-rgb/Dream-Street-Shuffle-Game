@@ -7202,6 +7202,32 @@ def train_road_has_its_own_line(r):
     r.expect("You found the poem, the path to dawn" in t, "after the train the poem line is missing")
     fit = r.js("() => { var p = document.querySelector('tw-story > tw-passage:not(.dss-ghost) .ending-pane'), q = p.getBoundingClientRect(); return q.top >= 0 && q.bottom <= innerHeight && p.scrollHeight <= p.clientHeight + 2 && document.documentElement.scrollHeight <= innerHeight + 2; }")
     r.expect(fit, "after the train the words do not fit the window without scrolling")
+    # 2026-12-04 (Sam: "let's change the view and make it in the context of these words"): behind the words, England from the carriage window, held still; the wake link lets the train go
+    SRC = "() => { var f = document.querySelector('tw-story > tw-passage:not(.dss-ghost) .dawn-approach-iframe'); return f ? (f.getAttribute('src') || '') : ''; }"
+    r.wait_for("() => /england-from-the-train/.test((%s)())" % SRC, 10000, "the train's view behind the Alba's words")
+    fr = None; t0 = time.time()
+    while time.time() - t0 < 40:
+        fr = next((x for x in r.page.frames if "england-from-the-train.html" in x.url), None)
+        try:
+            if fr and fr.evaluate("() => !!window.__eng && window.__eng.state().drawn > 5"): break
+        except Exception:
+            pass
+        r.page.wait_for_timeout(400)
+    r.expect(fr is not None and fr.evaluate("() => !!window.__eng && window.__eng.state().drawn > 5"), "the view from the train did not draw")
+    st = fr.evaluate("() => ({ s: window.__eng.state(), fault: window.__engFault || '' })")
+    r.expect(not st["fault"] and st["s"]["held"] and st["s"]["dist"] == 0, "the view from the train is not standing still behind the words (%r)" % st)
+    px = fr.evaluate("() => { var c = document.getElementById('view'), g = document.createElement('canvas'); g.width = 64; g.height = 40; var x = g.getContext('2d'); window.__eng.scene(); x.drawImage(c, 0, 0, 64, 40); var d = x.getImageData(0, 0, 64, 40).data, lo = 255, hi = 0; for (var i = 0; i < d.length; i += 4) { var v = (d[i] + d[i + 1] + d[i + 2]) / 3; if (v < lo) lo = v; if (v > hi) hi = v; } return [lo, hi]; }")
+    for _ in range(3):   # the memory's polaroid stands over the page on this start; pocket it as a player would
+        pol = r.page.get_by_text("Pocket the polaroid", exact=True)
+        if pol.count() and pol.first.is_visible(): pol.first.click(); r.page.wait_for_timeout(2500)
+        else: break
+    r.page.wait_for_timeout(1500)
+    r.page.screenshot(path=os.path.join(SHOTS, "train-road-alba.png"))
+    r.page.locator("tw-story > tw-passage:not(.dss-ghost) .ending-pane tw-link").first.click()
+    r.page.wait_for_timeout(4000)
+    st2 = fr.evaluate("() => window.__eng.state()")
+    r.expect((not st2["held"]) and st2["dist"] > 1, "Traveller, wake! did not let the train go (%r)" % st2)
+    r.page.screenshot(path=os.path.join(SHOTS, "train-road-alba-going.png"))
     r.expect("St. Giles" not in t, "after the train the Alba still speaks from the roof")
     # 2026-12-04 (Sam: "the sanctum again shouldn't have a failed night"): this start does not hold the whole poem, and the train still ends on the white road
     r.expect(r.js("() => ((document.getElementById('dss-pn') || {}).textContent || '').trim()") == "Alba Complete", "the train ended a night on the dark page")
@@ -7211,6 +7237,7 @@ def train_road_has_its_own_line(r):
     r.go("T-roof-line", wait=3000)
     r.wait_for("() => !!document.querySelector('tw-story > tw-passage:not(.dss-ghost) .ending-pane')", 20000, "the Alba page off the roof")
     t = r.js(pane)
+    r.wait_for("() => /oxford-street-from-centre-point/.test((() => { var f = document.querySelector('tw-story > tw-passage:not(.dss-ghost) .dawn-approach-iframe'); return f ? (f.getAttribute('src') || '') : ''; })())", 10000, "the roof's own view behind the roof's words")
     r.expect("St. Giles, at your feet" in t and "deep England" not in t, "off the roof the Alba opens: %r" % t.strip()[:90])
     src = open(TWEE, encoding="utf-8").read() if "TWEE" in globals() else open("Dream Street Shuffle.twee", encoding="utf-8").read()
     i = src.index(":: Climb Centre Point [piano-bed]"); r.expect("(set: $trainOut to false)" in src[i:i + 400], "the climb no longer clears the train's mark, so a later roof would speak the train's line")

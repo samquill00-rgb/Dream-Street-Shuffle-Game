@@ -9,9 +9,10 @@ Sam came back to the climb (centre-point-climb.html) with notes; all on main, no
 - **The climb alone has "Climb again"** at the top.
 - **THE WAY OUT slip is skipped when enough flowers and haunts are already held** (Sam: "Yes, skip it"). Check `way-out-slip-skipped-when-held`. The slip lives in the header's meter part, so it never fires on pages that hide the meters.
 - **Regression player:** both walkers now clear lore cards and slips inside their wait (the Fetch's lore card opened after the one look and made `fetch-by-play` flaky).
-- **Open, his to rule:** a choice of exits, "Climb the tower" (Centre Point) and "escape" (Waterloo). My pick: yes, placed in the Sanctum after all five worlds; the other way is to offer it to everyone at the Fetch. Not built.
+- **Two exits at the foot of Centre Point** (Sam: "the waterloo exist is too god to waste so should be offered for every wexit"; he corrected my Sanctum pick: "the sanctum is only what you see when you somplette the game"). After "Follow him", the approach page has CLIMB THE TOWER (was CLIMB IT) and ESCAPE side by side (`dssCpEscape` in the UserScript; hidden link `.cp-escape` in the passage). ESCAPE goes to Walk to Waterloo, then Waterloo Out judges the night as the roof does. Check `exits-climb-or-escape` (three window sizes). The Sanctum still offers only the walk ("Go now"), by his 27 Nov ruling; whether it should also offer the tower is his.
 - **Open, his to rule:** he asked to swap the SOBRIETY and MORALE labels, then said "Ingore that I'll make a decision another time". Nothing changed.
-- Not covered: his own laptop browser, Safari, phones. Full regression not run this session unless noted below.
+- **Full regression, night of 3 Dec: 331 of 332** on commit ce67aa7. The one failure, `fortuna-fires-too` (nothing silenced in 55 s), passed three times running on its own afterwards (silenced after 8 to 14 s); nothing in this session touches that game, so it reads as a slow moment in the long run, not a bug. `voices-slip-lets-back-through` failed once in a 43-check run earlier and passed twice alone, and passed in the full run.
+- Not covered: his own laptop browser, Safari, phones; the walk to Waterloo played to the end after ESCAPE (only that it starts); the look of the two buttons once the star map has cleared, by his eye.
 
 # STATE AT 30 NOV, OVERNIGHT: THE COACH'S OWN BAR SOUND, AND THE FULL REGRESSION (read first)
 

@@ -7191,14 +7191,17 @@ def exits_climb_or_escape(r):
     r.wait_for("() => { var p = document.querySelector('tw-story > tw-passage:not(.dss-ghost) .ending-pane'); if (!p) return false; var q = p.getBoundingClientRect(); return +getComputedStyle(p).opacity > 0.9 && q.top >= 0 && q.bottom <= innerHeight && !!p.closest('tw-passage').querySelector('tw-link'); }", 30000, "the Alba's words and a way on after the train (by ESCAPE)")
     r.page.screenshot(path=os.path.join(SHOTS, "exits-climb-or-escape-alba.png"))
 
-@check("train-road-has-its-own-line", "2026-12-04 (Sam, writing the words for the road that ends on the train: \"change to 'London is all before you in its bruised capillaries.'\"): after the train the Alba page opens on his line, not the roof's 'St. Giles, at your feet'; reached without the train, the roof's words stand, and the climb clears the train's mark.")
+@check("train-road-has-its-own-line", "2026-12-04 (Sam, his words for the road that ends on the train: \"And after all, it is to England you return ...\"): after the train the Alba page opens on his words, not the roof's 'St. Giles, at your feet'; reached without the train, the roof's words stand, and the climb clears the train's mark.")
 def train_road_has_its_own_line(r):
     pane = "() => { var p = document.querySelector('tw-story > tw-passage:not(.dss-ghost) .ending-pane'); return p ? p.textContent : ''; }"
     scratch_passage(r, "T-train-line", '(display: "Night Resets")(display: "Test Start 3 Set")(go-to: "Waterloo Out")')
     r.go("T-train-line", wait=3000)
     r.wait_for("() => !!document.querySelector('tw-story > tw-passage:not(.dss-ghost) .ending-pane')", 20000, "the Alba page after the train")
     t = r.js(pane)
-    r.expect(t.strip().startswith("London is all before you in its bruised capillaries."), "after the train the Alba opens: %r" % t.strip()[:90])
+    r.expect(t.strip().startswith("And after all, it is to England you return; deep England with its staffies and its cockfights, its reigning pubs and alabaster weather. Where it is still possible to disappear."), "after the train the Alba opens: %r" % t.strip()[:90])
+    r.expect("You found the poem, the path to dawn" in t, "after the train the poem line is missing")
+    fit = r.js("() => { var p = document.querySelector('tw-story > tw-passage:not(.dss-ghost) .ending-pane'), q = p.getBoundingClientRect(); return q.top >= 0 && q.bottom <= innerHeight && p.scrollHeight <= p.clientHeight + 2 && document.documentElement.scrollHeight <= innerHeight + 2; }")
+    r.expect(fit, "after the train the words do not fit the window without scrolling")
     r.expect("St. Giles" not in t, "after the train the Alba still speaks from the roof")
     # 2026-12-04 (Sam: "the sanctum again shouldn't have a failed night"): this start does not hold the whole poem, and the train still ends on the white road
     r.expect(r.js("() => ((document.getElementById('dss-pn') || {}).textContent || '').trim()") == "Alba Complete", "the train ended a night on the dark page")
@@ -7208,7 +7211,7 @@ def train_road_has_its_own_line(r):
     r.go("T-roof-line", wait=3000)
     r.wait_for("() => !!document.querySelector('tw-story > tw-passage:not(.dss-ghost) .ending-pane')", 20000, "the Alba page off the roof")
     t = r.js(pane)
-    r.expect("St. Giles, at your feet" in t and "in its bruised capillaries" not in t, "off the roof the Alba opens: %r" % t.strip()[:90])
+    r.expect("St. Giles, at your feet" in t and "deep England" not in t, "off the roof the Alba opens: %r" % t.strip()[:90])
     src = open(TWEE, encoding="utf-8").read() if "TWEE" in globals() else open("Dream Street Shuffle.twee", encoding="utf-8").read()
     i = src.index(":: Climb Centre Point [piano-bed]"); r.expect("(set: $trainOut to false)" in src[i:i + 400], "the climb no longer clears the train's mark, so a later roof would speak the train's line")
 

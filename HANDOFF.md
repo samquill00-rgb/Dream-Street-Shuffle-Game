@@ -1,3 +1,15 @@
+# RULINGS, 4 DEC (read first)
+
+Sam answered the open list:
+- Sanctum stays walk only ("leave it"). Do not re-raise.
+- Alba's words after the train: "I'll write new words". Wait for them; when they come they go on the road through Waterloo Out, the roof's words staying for the climb.
+- SOBRIETY/MORALE swap: "leave it". Dropped.
+- The Reclamation lost with no shot fired: "Leave it".
+- Victory Arch approach: "I like it now". Closed.
+- He will test the two exit buttons, look at the climb and the roof words, and listen to the Coach bar bed. Awaiting his notes; do not chase.
+- Raw Coach recordings: "I think leave it?" They stay out of the repository.
+- Scratch folder in git history: explained in plain terms, he ruled "Leave it". Closed; no rewrite, never raise again.
+
 # STATE AT 4 DEC, MORNING: SECOND FULL RUN AND A HUNT FOR FAULTS (read first)
 
 Sam: "Do all the checks again and find anything wrong. Run for 4 hours".

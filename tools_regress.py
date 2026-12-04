@@ -1940,20 +1940,24 @@ def _(r):
 
 @check("fortuna-fires-too", "2026-11-09 note 29: SUBCOMANDANTE FORTUNA lowers the rifle, but only you had one")
 def _(r):
-    r.go("The Reclamation", wait=6000)
-    for sel in [".dss-rules-overlay button", "#rc-begin"]:
-        b = r.page.locator(sel + ":visible")
-        if b.count():
-            b.first.click(); r.page.wait_for_timeout(1500)
-    b = r.page.locator("#rc-begin:visible")
-    if b.count(): b.first.click()
-    # 2026-11-25: he fires every 5.5 to 8.5 s once a machine is within 70 m and hits two times in three, and a rig or the crawler takes more than one hit, so 24 s was sometimes too short (it failed once in the full run of 25 Nov); the wait is up to 55 s, ending as soon as one is silenced
+    # 2026-12-04: he hits two times in three and a rig or the crawler takes more than one hit, so now and then a round is lost (three at the wall) before he has silenced anything; the full run of 3 Dec met one. That is the game's dice, not note 29 come back, so a round lost with nothing silenced is played once more; two such rounds running fail
     import re as _re
-    m, t0 = None, time.time()
-    while time.time() - t0 < 55:
-        r.page.wait_for_timeout(2000)
-        t = r.js("() => document.body.innerText")
-        m = _re.search(r"SILENCED\s+(\d+)\s*/", t, _re.I)
+    m, t0, t = None, time.time(), ""
+    for attempt in (1, 2):
+        r.go("The Reclamation", wait=6000)
+        for sel in [".dss-rules-overlay button", "#rc-begin"]:
+            b = r.page.locator(sel + ":visible")
+            if b.count():
+                b.first.click(); r.page.wait_for_timeout(1500)
+        b = r.page.locator("#rc-begin:visible")
+        if b.count(): b.first.click()
+        t1 = time.time()
+        while time.time() - t1 < 55:
+            r.page.wait_for_timeout(2000)
+            t = r.js("() => document.body.innerText")
+            m = _re.search(r"SILENCED\s+(\d+)\s*/", t, _re.I)
+            if m and int(m.group(1)) >= 1: break
+            if _re.search(r"TRY AGAIN", t, _re.I): break
         if m and int(m.group(1)) >= 1: break
     r.info = "silenced %s after %.0f s" % (m.group(1) if m else "?", time.time() - t0)
     r.expect(m and int(m.group(1)) >= 1, "with no shot of yours fired, nothing was silenced in 55 s (%r)" % (m.group(0) if m else t[:200]))
@@ -7152,6 +7156,65 @@ def exits_climb_or_escape(r):
     r.wait_for("() => ((document.getElementById('dss-pn') || {}).textContent || '').trim() === 'Walk to Waterloo'", 15000, "the walk to Waterloo after ESCAPE")
     r.wait_for("() => !!document.getElementById('ww-frame')", 15000, "the walk's frame after ESCAPE")
     r.expect(not r.js("() => !!document.getElementById('cp-wrap')"), "the tower's page is still up over the walk")
+    # 2026-12-04: the rest of this road, which the Sanctum's check does not walk: from the tower's page (which plays the piano) the walk has its own sound, the train leaves, and the Alba's words come
+    t0 = time.time(); fr = None
+    while time.time() - t0 < 60:
+        fr = next((f for f in r.page.frames if "waterloo-walk.html" in f.url), None)
+        try:
+            if fr and fr.evaluate("() => !!window.__walk"): break
+        except Exception:
+            pass
+        r.page.wait_for_timeout(500)
+    r.expect(fr is not None and fr.evaluate("() => !!window.__walk"), "the walk did not load in its frame after ESCAPE")
+    r.expect(fr.evaluate("() => window.__walk.state().id") == "alley", "the walk after ESCAPE did not open in the alley")
+    r.expect(fr.evaluate("() => getComputedStyle(document.getElementById('fault')).display") == "none", "the walk shows a fault after ESCAPE")
+    r.page.wait_for_timeout(5000)
+    r.expect(not r.js("() => !!(window.dssAudio && window.dssAudio.bedPlaying && window.dssAudio.bedPlaying('piano-eoin'))"), "the tower's piano is still playing under the walk after ESCAPE")
+    fr.evaluate("() => { window.__walk.choices.cans = false; window.__walk.enter(8); }")
+    r.wait_for("() => /^Alba (Complete|Incomplete)$/.test(((document.getElementById('dss-pn') || {}).textContent || '').trim())", 70000, "the Alba after the train has gone (by ESCAPE)")
+    r.wait_for("() => !document.getElementById('ww-frame')", 15000, "the walk's frame is still over the page after the train (by ESCAPE)")
+    r.wait_for("() => { var p = document.querySelector('tw-story > tw-passage:not(.dss-ghost) .ending-pane'); if (!p) return false; var q = p.getBoundingClientRect(); return +getComputedStyle(p).opacity > 0.9 && q.top >= 0 && q.bottom <= innerHeight && !!p.closest('tw-passage').querySelector('tw-link'); }", 30000, "the Alba's words and a way on after the train (by ESCAPE)")
+    r.page.screenshot(path=os.path.join(SHOTS, "exits-climb-or-escape-alba.png"))
+
+@check("escape-past-the-slip", "2026-12-04 (the fault of 3 Dec, \"it gets stuck and there no way on\", looked for on the other road): with the poem whole and too little else held, THE WAY OUT slip comes up over the walk to Waterloo; the train's hidden press must still turn the page to the Alba with the slip up.")
+def escape_past_the_slip(r):
+    scratch_passage(r, "T-escape-slip", '(display: "Night Resets")(display: "Test Start 3 Set")(set: $alba to (a: $alba1, $alba2, $alba3))(set: $albaWholeSlipShown to false)(set: $lilyCount to 1)(go-to: "Approach Centre Point")')
+    r.go("T-escape-slip", wait=3000)
+    r.wait_for("() => { var b = document.querySelector('#cp-wrap .dss-escape-button'); return !!b && +getComputedStyle(b).opacity > 0.9; }", 40000, "ESCAPE at the foot of Centre Point")
+    r.page.locator("#cp-wrap .dss-escape-button").click()
+    r.wait_for("() => !!document.getElementById('ww-frame')", 15000, "the walk's frame after ESCAPE")
+    t0 = time.time(); fr = None
+    while time.time() - t0 < 60:
+        fr = next((f for f in r.page.frames if "waterloo-walk.html" in f.url), None)
+        try:
+            if fr and fr.evaluate("() => !!window.__walk"): break
+        except Exception:
+            pass
+        r.page.wait_for_timeout(500)
+    r.expect(fr is not None and fr.evaluate("() => !!window.__walk"), "the walk did not load in its frame")
+    r.page.wait_for_timeout(6000)
+    slip = r.js("() => [].some.call(document.querySelectorAll('.dss-hint-slip:not(.out)'), function (e) { return e.textContent.indexOf('THE WAY OUT') >= 0 && e.getClientRects().length > 0; })")
+    r.page.screenshot(path=os.path.join(SHOTS, "escape-past-the-slip-walk.png"))
+    r.info = "THE WAY OUT slip over the walk: %s" % slip
+    fr.evaluate("() => { window.__walk.choices.cans = false; window.__walk.enter(8); }")
+    r.wait_for("() => /^Alba (Complete|Incomplete)$/.test(((document.getElementById('dss-pn') || {}).textContent || '').trim())", 70000, "the Alba after the train, with THE WAY OUT slip %s" % ("up" if slip else "not up"))
+    r.wait_for("() => !document.getElementById('ww-frame')", 15000, "the walk's frame is still over the page after the train")
+
+@check("no-pocket-pane-over-the-endings", "2026-12-04 (found playing ESCAPE with a key held): the IN YOUR POCKET pane and the blue pillar stood over the walk to Waterloo and over the climb, which fill the window and cover the meters. With a key in the pocket neither is drawn while the walk or the climb is up.")
+def no_pocket_pane_over_the_endings(r):
+    BADGE = "() => [].filter.call(document.querySelectorAll('body > .dss-pocket-badge, body > .dss-pillar-badge'), function (e) { var q = e.getBoundingClientRect(); return q.width > 0 && +getComputedStyle(e).opacity > 0.05 && getComputedStyle(e).visibility !== 'hidden'; }).map(function (e) { return e.className; })"
+    for page, frame in (("Walk to Waterloo", "ww-frame"), ("Climb Centre Point", "cpc-frame")):
+        try: r.page.unroute("**/" + HTML + "*")
+        except Exception: pass
+        nm = "T-pocket-" + frame
+        scratch_passage(r, nm, '(display: "Night Resets")(display: "Test Start 3 Set")(go-to: "%s")' % page)
+        r.go(nm, wait=3000)
+        r.wait_for("() => !!document.getElementById('%s')" % frame, 20000, "the frame on %s" % page)
+        r.page.wait_for_timeout(4000)
+        up = r.js(BADGE)
+        r.page.screenshot(path=os.path.join(SHOTS, "no-pocket-pane-%s.png" % frame))
+        r.expect(r.js("() => [].some.call(document.querySelectorAll('.pocket-cell'), function (c) { return !c.closest('.dss-ghost') && c.textContent.replace(/[^a-z]/gi, '').length > 2; })"), "no key is held on %s, so this check proves nothing" % page)
+        r.expect(not up, "over %s, with a key held, these are drawn: %s" % (page, ", ".join(up)))
 
 @check("centre-point-climb", "2026-11-30 (Sam: \"now I have the waterloo walk at the end of the whole game, everything else looks a bit lame ... build me a similar walking simulator for climbing to the roof of centre point to have after the 'climb it' button\"; \"just climbing up the stairs of a skyscraper and onto the roof\"): CLIMB IT at Centre Point lays the climb over the page; holding Climb takes you up the stair; the stair is met again high in the tower; the roof door opens and you stand on the roof at the tower's height; at the roof's edge the page turns to the Alba and the frame goes. Proved by planting CLIMB IT's link back on the Alba (no frame).")
 def centre_point_climb(r):

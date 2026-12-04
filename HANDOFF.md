@@ -1,3 +1,16 @@
+# STATE AT 4 DEC, MORNING: SECOND FULL RUN AND A HUNT FOR FAULTS (read first)
+
+Sam: "Do all the checks again and find anything wrong. Run for 4 hours".
+
+- **Full regression: 332 of 332** on ce67aa7 (06:17 to 09:09).
+- **Found and fixed (c41dd39): the IN YOUR POCKET pane and the blue pillar were drawn over the walk to Waterloo and the climb** when a key was held. They are not drawn while `#ww-frame` or `#cpc-frame` is up. Check `no-pocket-pane-over-the-endings` (failed before the fix, passes after).
+- **The 3 Dec failure of `fortuna-fires-too` was the game's dice**, not a fault: the saved picture showed a round lost (three at the wall) before FORTUNA had silenced anything. The check now plays such a round once more and fails only on two running. Whether a no-shot round should be losable with FORTUNA silencing nothing is a balance question, his.
+- **ESCAPE is now played through**: `exits-climb-or-escape` goes on to the train and the Alba's words, and checks the tower's piano stops under the walk; `escape-past-the-slip` does it with THE WAY OUT slip up.
+- **Both exits tried in WebKit (Safari's engine) and Firefox** by a scratch script, not a standing check: both buttons placed the same, the walk and the climb both load, no page errors.
+- After the fix: the 20 pocket, pillar, badge, climb, walk and Fortuna checks pass. No third full run after c41dd39.
+- **Seen, not changed, his to judge:** (1) on a first visit the star map stands over the foot of Centre Point and the two buttons look dim until it clears (as CLIMB IT did); (2) THE WAY OUT slip can sit over the walk or the stair, but only by a test jump: in play it comes on a page with meters and stays until clicked; (3) after the train the Alba's words are still the roof's ("London is all before you").
+- Not covered: his own laptop, real Safari and phones.
+
 # STATE AT 3 DEC: THE CLIMB'S SOUND, ITS WAY ON, AND THE EXITS QUESTION (read first)
 
 Sam came back to the climb (centre-point-climb.html) with notes; all on main, not pushed by me.

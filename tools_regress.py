@@ -6974,6 +6974,19 @@ def bridge_roof_words(r):
     r.expect(gaps and all(4 < g < 6.5 for g in gaps), "the words changed every %s s, not about five" % ", ".join("%.1f" % g for g in gaps))
     r.expect(lit > n * 0.8, "the words were lit only %d of %d looks" % (lit, n))
 
+@check("no-hold-button-with-keys", "2026-12-04 (Sam: \"the 'climb' button stays in the tower ... you should just be able to walk forward\"; \"I think this is also thre of escape\"): on a laptop the climb and the walk to Waterloo draw no Climb or Walk button, and W still carries you forward; on a touch screen, where it is the only way to move, the button is still drawn.")
+def no_hold_button_with_keys(r):
+    for page, hook, name in (("centre-point-climb.html?stage=low", "__climb", "the climb"), ("waterloo-walk.html?stage=strand&mute=1", "__walk", "the walk to Waterloo")):
+        r.page.goto("http://127.0.0.1:%d/%s&t=%d" % (r.port, page, int(time.time())), timeout=90000)
+        r.wait_for("() => !!window.%s" % hook, 60000, name)
+        r.page.wait_for_timeout(2500)
+        shown = "() => { var b = document.getElementById('walk'), q = b.getBoundingClientRect(); return getComputedStyle(b).display !== 'none' && q.width > 0; }"
+        r.expect(not r.js(shown), "on %s the hold button is drawn on a laptop" % name)
+        r.page.keyboard.down("w"); r.page.wait_for_timeout(1300); sp = r.js("() => window.%s.state().speed" % hook); r.page.keyboard.up("w")
+        r.expect(sp > 0.8, "on %s W carried you at only %.2f m/s" % (name, sp))
+        r.js("() => document.documentElement.classList.add('touch')")
+        r.expect(r.js(shown), "on %s a touch screen gets no hold button, and it has no other way to move" % name)
+
 @check("double-press-goes-fast", "2026-11-30 (Sam, on the climb: \"make it so you can go left and right on the stairs a bit and also so you can increase your speed\"; \"the fast pace would be if you click the forward button twice. That should also be the case in the waterloo walk\"): on the climb and on the walk to Waterloo, forward pressed twice quickly and held goes at the fast pace, on the keys and on the button; on the stair D carries you well across the flight.")
 def double_press_goes_fast(r):
     for page, hook, name in (("centre-point-climb.html?stage=low", "__climb", "the climb"), ("waterloo-walk.html?stage=strand&mute=1", "__walk", "the walk to Waterloo")):
@@ -6986,6 +6999,7 @@ def double_press_goes_fast(r):
         r.expect(one > 0.8 and two > one * 1.35, "on %s forward twice on the keys went %.2f m/s against %.2f held once" % (name, two, one))
         r.page.keyboard.down("w"); r.page.wait_for_timeout(1300); again = r.js(sp); r.page.keyboard.up("w"); r.page.wait_for_timeout(1400)
         r.expect(again < one * 1.2, "on %s a single press after a fast one still went fast (%.2f m/s against %.2f)" % (name, again, one))
+        r.js("() => document.documentElement.classList.add('touch')")   # since 2026-12-04 the button is drawn on a touch screen only; stand in for one
         b = r.js("() => { var q = document.getElementById('walk').getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; }")
         r.page.mouse.move(b["x"], b["y"]); r.page.mouse.down(); r.page.wait_for_timeout(1300); bone = r.js(sp); r.page.mouse.up(); r.page.wait_for_timeout(1400)
         r.page.mouse.down(); r.page.wait_for_timeout(80); r.page.mouse.up(); r.page.wait_for_timeout(80); r.page.mouse.down(); r.page.wait_for_timeout(1300); btwo = r.js(sp); r.page.mouse.up(); r.page.wait_for_timeout(600)

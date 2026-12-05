@@ -7194,7 +7194,7 @@ def exits_climb_or_escape(r):
 @check("train-road-has-its-own-line", "2026-12-04 (Sam, his words for the road that ends on the train: \"And after all, it is to England you return ...\"): after the train the Alba page opens on his words, not the roof's 'St. Giles, at your feet'; reached without the train, the roof's words stand, and the climb clears the train's mark.")
 def train_road_has_its_own_line(r):
     pane = "() => { var p = document.querySelector('tw-story > tw-passage:not(.dss-ghost) .ending-pane'); return p ? p.textContent : ''; }"
-    scratch_passage(r, "T-train-line", '(display: "Night Resets")(display: "Test Start 3 Set")(go-to: "Waterloo Out")')
+    scratch_passage(r, "T-train-line", '(display: "Night Resets")(display: "Test Start 3 Set")(set: $waterlooCans to true)(go-to: "Waterloo Out")')
     r.go("T-train-line", wait=3000)
     r.wait_for("() => !!document.querySelector('tw-story > tw-passage:not(.dss-ghost) .ending-pane')", 20000, "the Alba page after the train")
     t = r.js(pane)
@@ -7215,6 +7215,7 @@ def train_road_has_its_own_line(r):
         r.page.wait_for_timeout(400)
     r.expect(fr is not None and fr.evaluate("() => !!window.__eng && window.__eng.state().drawn > 5"), "the view from the train did not draw")
     st = fr.evaluate("() => ({ s: window.__eng.state(), fault: window.__engFault || '' })")
+    r.expect(st["s"].get("cans") is True, "the cans bought at Charing Cross are not on the carriage table")
     r.expect(not st["fault"] and st["s"]["held"] and st["s"]["dist"] == 0, "the view from the train is not standing still behind the words (%r)" % st)
     px = fr.evaluate("() => { var c = document.getElementById('view'), g = document.createElement('canvas'); g.width = 64; g.height = 40; var x = g.getContext('2d'); window.__eng.scene(); x.drawImage(c, 0, 0, 64, 40); var d = x.getImageData(0, 0, 64, 40).data, lo = 255, hi = 0; for (var i = 0; i < d.length; i += 4) { var v = (d[i] + d[i + 1] + d[i + 2]) / 3; if (v < lo) lo = v; if (v > hi) hi = v; } return [lo, hi]; }")
     for _ in range(3):   # the memory's polaroid stands over the page on this start; pocket it as a player would

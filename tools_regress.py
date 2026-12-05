@@ -7223,6 +7223,10 @@ def train_road_has_its_own_line(r):
         else: break
     r.page.wait_for_timeout(1500)
     r.page.screenshot(path=os.path.join(SHOTS, "train-road-alba.png"))
+    # 2026-12-04 (Sam: "the popup still has the london skyline, even witht he new words"): the pane's frieze on this road is the country; where St Paul's dome stands on the skyline there is open sky
+    DOME = "() => { var cv = document.querySelector('tw-story > tw-passage:not(.dss-ghost) .ending-pane > .dss-end-frieze'); if (!cv) return -1; var k = cv.width / 600, d = cv.getContext('2d').getImageData(Math.round(405 * k), Math.round(120 * k), Math.round(36 * k), Math.round(24 * k)).data, n = 0, dark = 0; for (var i = 0; i < d.length; i += 4) { n++; if ((d[i] + d[i + 1] + d[i + 2]) / 3 < 70) dark++; } return dark / n; }"
+    dome = r.js(DOME)
+    r.expect(0 <= dome < 0.2, "the pane after the train still has the London skyline's dome in its frieze (%.2f dark where the dome stands)" % dome)
     r.page.locator("tw-story > tw-passage:not(.dss-ghost) .ending-pane tw-link").first.click()
     r.page.wait_for_timeout(4000)
     st2 = fr.evaluate("() => window.__eng.state()")
@@ -7238,7 +7242,12 @@ def train_road_has_its_own_line(r):
     r.wait_for("() => !!document.querySelector('tw-story > tw-passage:not(.dss-ghost) .ending-pane')", 20000, "the Alba page off the roof")
     t = r.js(pane)
     r.wait_for("() => /oxford-street-from-centre-point/.test((() => { var f = document.querySelector('tw-story > tw-passage:not(.dss-ghost) .dawn-approach-iframe'); return f ? (f.getAttribute('src') || '') : ''; })())", 10000, "the roof's own view behind the roof's words")
-    r.expect("St. Giles, at your feet" in t and "deep England" not in t, "off the roof the Alba opens: %r" % t.strip()[:90])
+    r.page.wait_for_timeout(1500); dome = r.js(DOME)
+    r.expect(dome > 0.6, "the roof's pane has lost St Paul's from its skyline (%.2f dark where the dome stands)" % dome)
+    # 2026-12-04 (Sam: "I thought this went into a failed london tower night?"): the failed night at the tower opens on his short London line
+    r.expect(t.strip().startswith("London is all before you in its bruised capillaries.") and "St. Giles" not in t and "deep England" not in t, "the failed night at the tower opens: %r" % t.strip()[:90])
+    src0 = open("Dream Street Shuffle.twee", encoding="utf-8").read(); k = src0.index(":: Alba Complete [piano-bed]")
+    r.expect("(else:)[London is all before you: Tyburn, Bloomsbury, Fitzrovia; St. Giles, at your feet;" in src0[k:src0.index(":: The Fetch", k)], "the night that passes at the tower has lost its long opening")
     src = open(TWEE, encoding="utf-8").read() if "TWEE" in globals() else open("Dream Street Shuffle.twee", encoding="utf-8").read()
     i = src.index(":: Climb Centre Point [piano-bed]"); r.expect("(set: $trainOut to false)" in src[i:i + 400], "the climb no longer clears the train's mark, so a later roof would speak the train's line")
 

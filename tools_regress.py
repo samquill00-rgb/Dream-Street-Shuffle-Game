@@ -7216,6 +7216,10 @@ def train_road_has_its_own_line(r):
     r.expect(fr is not None and fr.evaluate("() => !!window.__eng && window.__eng.state().drawn > 5"), "the view from the train did not draw")
     st = fr.evaluate("() => ({ s: window.__eng.state(), fault: window.__engFault || '' })")
     r.expect(st["s"].get("cans") is True, "the cans bought at Charing Cross are not on the carriage table")
+    # 2026-12-05 (Sam: "animate the crow"; "crows"): the crows fly while the view is held; one wing's place is read twice
+    WING = "() => { var w = null; window.__eng.scene().traverse(function (o) { if (!w && o.isInstancedMesh && o.geometry.attributes.position.count === 6 && o.geometry.index && o.geometry.index.count === 12) w = o; }); if (!w) return null; return Array.prototype.slice.call(w.instanceMatrix.array, 0, 16).map(function (v) { return Math.round(v * 1000); }).join(','); }"
+    w1 = fr.evaluate(WING); r.page.wait_for_timeout(700); w2 = fr.evaluate(WING)
+    r.expect(fr.evaluate("() => window.__eng.crows()") >= 8 and w1 and w2 and w1 != w2, "the crows are not on the wing while the view is held")
     r.expect(not st["fault"] and st["s"]["held"] and st["s"]["dist"] == 0, "the view from the train is not standing still behind the words (%r)" % st)
     px = fr.evaluate("() => { var c = document.getElementById('view'), g = document.createElement('canvas'); g.width = 64; g.height = 40; var x = g.getContext('2d'); window.__eng.scene(); x.drawImage(c, 0, 0, 64, 40); var d = x.getImageData(0, 0, 64, 40).data, lo = 255, hi = 0; for (var i = 0; i < d.length; i += 4) { var v = (d[i] + d[i + 1] + d[i + 2]) / 3; if (v < lo) lo = v; if (v > hi) hi = v; } return [lo, hi]; }")
     for _ in range(3):   # the memory's polaroid stands over the page on this start; pocket it as a player would

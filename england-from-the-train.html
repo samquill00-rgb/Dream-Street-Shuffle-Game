@@ -75,6 +75,7 @@
 
   /* ---------- the country: one strip 900 m long, laid three times end to end and slid past; boxes, crowns, roofs and drums are each one instanced mesh ---------- */
   var L = 900, world = new THREE.Group(); scene.add(world);
+  var crows = [], crowFly = null;
   var boxes = [], balls = [], roofs = [], lit = [], smoke = [], mists = [];
   function box(x, y, z, sx, sy, sz, col, ry, rz) { boxes.push({ x: x, y: y, z: z, sx: sx, sy: sy, sz: sz, c: col, ry: ry || 0, rz: rz || 0 }); }
   function ball(x, y, z, sx, sy, sz, col) { balls.push({ x: x, y: y, z: z, sx: sx, sy: sy, sz: sz, c: col, ry: R(0, 3), rz: 0 }); }
@@ -200,8 +201,8 @@
     /* a trough, a ring feeder with the ground poached black round it, a stile and a fingerpost where the path leaves the field */
     for (i = 0; i < 4; i++) { x = -L / 2 + 110 + i * 210 + R(-20, 20); z = R(-55, -24); box(x, 0.35, z, 2.4, 0.5, 0.7, 0x767d82, R(0, 3)); box(x + 14, 0.02, z - 6, 9, 0.11, 9, 0x2c2a28, R(0, 1)); for (j = 0; j < 10; j++) { a = j / 10 * 6.28; box(x + 14 + Math.cos(a) * 1.3, 0.6, z - 6 + Math.sin(a) * 1.3, 0.06, 1.2, 0.06, 0x8e3a2c); } ball(x + 14, 0.7, z - 6, 2.2, 1.2, 2.2, 0x8f8660); }
     for (i = 0; i < 3; i++) { x = -L / 2 + 60 + i * 300; box(x, 0.5, -14.6, 1.6, 0.08, 0.3, 0x5a4a3a); box(x, 0.9, -14.6, 1.6, 0.08, 0.1, 0x5a4a3a); box(x + 1.2, 1.3, -14.4, 0.1, 2.6, 0.1, 0x4a3d30); box(x + 1.6, 2.4, -14.4, 0.9, 0.14, 0.04, 0xcfd3cf); for (j = 0; j < 30; j++) box(x + j * 2.4 * Math.cos(0.5), 0.0, -15 - j * 2.4 * Math.sin(0.5), 1.9, 0.11, 0.5, 0x4e5a50, -0.5); }
-    /* rooks: a scatter of them up over the church and the copse, more of them sat along the wires */
-    for (i = 0; i < 46; i++) { var cx = i < 26 ? 72 : 380, cz = i < 26 ? -246 : -330; x = cx + R(-60, 60); z = cz + R(-40, 40); var y = R(18, 46), ra = R(0, 3), rb = R(0.2, 0.7); box(x, y, z, 0.9, 0.06, 0.3, 0x15161a, ra, rb); box(x + Math.cos(ra) * 0.5, y, z - Math.sin(ra) * 0.5, 0.9, 0.06, 0.3, 0x15161a, ra, -rb); }
+    /* 2026-12-05 (Sam: "animate the crow"; "crows"): crows, not a rookery. A few over the church and the copse turning on the air, and nearer, ones and twos working across the pasture with a slow steady beat. They fly whether or not the train is moving. The ones sat along the wires stay sat. */
+    for (i = 0; i < 16; i++) { var near = i < 6, cx = near ? R(-40, 160) : i < 11 ? 72 + R(-30, 30) : 380 + R(-30, 30), cz = near ? R(-95, -34) : i < 11 ? -246 + R(-20, 20) : -330 + R(-20, 20); crows.push({ cx: cx, cz: cz, r: near ? R(26, 60) : R(18, 55), h: near ? R(7, 19) : R(20, 44), w: (rnd() < 0.5 ? -1 : 1) * R(0.1, 0.19) * (near ? 1 : 0.8), ph: R(0, 6.28), fr: R(17, 22), sq: R(0.45, 0.8), k: R(0.9, 1.15) }); }
     for (i = 0; i < 34; i++) { var pi = (rnd() * 14) | 0, u = R(0.2, 0.8); ball(-L / 2 + 20 + pi * 60 + u * 60, 7.1 - Math.sin(u * Math.PI) * 0.7 + 0.12, -8.6, 0.16, 0.26, 0.16, 0x15161a); }
     /* the village's own furniture: garden walls, sheds, a greenhouse, a line of washing left out, bins, a trampoline, the red phone box, the cross for the war, street lamps still lit, poles and wire up the lane */
     var vx = 150, vz = -96;
@@ -319,6 +320,30 @@
       im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.frustumCulled = false; world.add(im);
     }
   })();
+  /* the crows on the wing: a body and two wings each, the wings hinged at the shoulder, all of one instanced mesh apiece and set afresh every frame */
+  (function () {
+    var wg = new THREE.BufferGeometry(); /* a wing lying out along +z from its hinge, broad at the shoulder, fingered at the tip */
+    wg.setAttribute('position', new THREE.Float32BufferAttribute([-0.16, 0, 0, 0.2, 0, 0, 0.16, 0, 0.3, -0.2, 0, 0.34, 0.06, 0, 0.58, -0.16, 0, 0.56], 3)); wg.setIndex([0, 1, 2, 0, 2, 3, 3, 2, 4, 3, 4, 5]);
+    var mat = new THREE.MeshBasicMaterial({ color: 0x14151a, side: THREE.DoubleSide }), n = crows.length * 3;
+    var wings = new THREE.InstancedMesh(wg, mat, n * 2), bodies = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5, 1), mat, n * 2), d = new THREE.Object3D(); d.rotation.order = 'YXZ';
+    wings.frustumCulled = false; bodies.frustumCulled = false; world.add(wings); world.add(bodies);
+    crowFly = function (t) {
+      var k = 0;
+      for (var copy = -1; copy <= 1; copy++) for (var i = 0; i < crows.length; i++) {
+        var c = crows[i], a = c.ph + t * c.w, x = c.cx + Math.cos(a) * c.r + copy * L, z = c.cz + Math.sin(a) * c.r * c.sq, y = c.h + Math.sin(a * 2 + c.ph) * 2.2;
+        /* it heads along its own track; it beats four or five times, then holds its wings out and slides, then beats again */
+        var hd = Math.atan2(-Math.cos(a) * c.sq * (c.w > 0 ? 1 : -1), -Math.sin(a) * (c.w > 0 ? 1 : -1)), cyc = (t * 0.23 + c.ph) % 1, beat = cyc < 0.7 ? Math.sin(t * c.fr + c.ph) : 0.16, fl = beat * 0.72 + 0.1, bob = cyc < 0.7 ? -beat * 0.07 : 0;
+        d.scale.set(c.k, c.k, c.k); d.position.set(x, y + bob, z); d.rotation.set(fl, hd, 0); d.updateMatrix(); wings.setMatrixAt(k * 2, d.matrix);
+        d.scale.set(c.k, c.k, -c.k); d.rotation.set(-fl, hd, 0); d.updateMatrix(); wings.setMatrixAt(k * 2 + 1, d.matrix);
+        /* the body, and the head and bill out in front of it */
+        d.rotation.set(0, hd, 0); d.scale.set(0.5 * c.k, 0.15 * c.k, 0.16 * c.k); d.updateMatrix(); bodies.setMatrixAt(k * 2, d.matrix);
+        d.position.set(x + Math.cos(hd) * 0.27 * c.k, y + bob + 0.02, z - Math.sin(hd) * 0.27 * c.k); d.scale.set(0.2 * c.k, 0.1 * c.k, 0.1 * c.k); d.updateMatrix(); bodies.setMatrixAt(k * 2 + 1, d.matrix);
+        k++;
+      }
+      wings.instanceMatrix.needsUpdate = true; bodies.instanceMatrix.needsUpdate = true;
+    };
+    crowFly(0);
+  })();
   /* lit windows and lamps glowing into the blue; smoke standing up from the chimneys and leaning; mist lying in the low ground; the wires from pole to pole */
   (function () {
     var gm = new THREE.SpriteMaterial({ map: soft('255,206,128'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.8 });
@@ -373,8 +398,11 @@
     /* the seat across the table: moquette, a headrest with its cloth, the grab handle at the aisle corner out of sight; only its window side shows */
     var mq = tex(64, 64, function (g) { /* 2026-12-05 (Sam: "make the seat on the train blue") */ g.fillStyle = '#1b2a48'; g.fillRect(0, 0, 64, 64); for (var y = 0; y < 8; y++) for (var x = 0; x < 8; x++) { g.fillStyle = (x + y) % 2 ? '#22355a' : '#16223c'; g.fillRect(x * 8, y * 8, 8, 8); g.fillStyle = (x * 3 + y) % 4 === 0 ? '#c8873a' : (x + y * 3) % 5 === 0 ? '#6f8fb8' : 'rgba(0,0,0,0)'; g.fillRect(x * 8 + 3, y * 8 + 3, 2, 2); } });
     mq.wrapS = mq.wrapT = THREE.RepeatWrapping; mq.repeat.set(9, 15);
-    var SX = 1.9; bar(SX + 0.14, 2.3, 0.62, 0.28, 1.7, 1.0, 0xffffff, mq); bar(SX + 0.02, 3.0, 0.62, 0.1, 0.36, 0.86, 0xffffff, mq); bar(SX - 0.035, 3.06, 0.62, 0.012, 0.2, 0.5, 0x8f7f66);
+    var SX = 1.9, seatParts = [], bar0 = bar; bar = function () { var m = bar0.apply(null, arguments); seatParts.push(m); return m; }; bar(SX + 0.14, 2.3, 0.62, 0.28, 1.7, 1.0, 0xffffff, mq); bar(SX + 0.02, 3.0, 0.62, 0.1, 0.36, 0.86, 0xffffff, mq); bar(SX - 0.035, 3.06, 0.62, 0.012, 0.2, 0.5, 0x8f7f66);
     bar(SX + 0.14, 3.17, 0.62, 0.3, 0.05, 1.02, 0x1a2234); bar(SX + 0.14, 2.3, 0.105, 0.3, 1.72, 0.03, 0x232d42);
+    bar = bar0;
+    /* 2026-12-05 (Sam: "make the seat lean back slightly"): the back is raked, about seven degrees, hinged at the cushion */
+    var seat = new THREE.Group(); seat.position.set(SX + 0.14, 1.5, 0); seat.rotation.z = -0.12; car.add(seat); seatParts.forEach(function (m) { m.position.x -= SX + 0.14; m.position.y -= 1.5; seat.add(m); });
     /* the glass: the lamps of the carriage hung in it high up, the breath of the heating gone to wet along the foot, runs drawn down through it */
     var gt = tex(512, 256, function (g) { var gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, 'rgba(210,224,238,0.05)'); gr.addColorStop(0.62, 'rgba(210,224,238,0.03)'); gr.addColorStop(0.88, 'rgba(214,226,238,0.12)'); gr.addColorStop(1, 'rgba(220,230,240,0.5)'); g.fillStyle = gr; g.fillRect(0, 0, 512, 256); g.globalCompositeOperation = 'destination-out'; for (var i = 0; i < 30; i++) { var x = rnd() * 512, y0 = 215 + rnd() * 30; g.strokeStyle = 'rgba(0,0,0,' + (0.5 + rnd() * 0.4) + ')'; g.lineWidth = 0.6 + rnd() * 1.2; g.beginPath(); g.moveTo(x, y0); g.bezierCurveTo(x + R(-3, 3), y0 + 30, x + R(-4, 4), y0 + 60, x + R(-5, 5), 256); g.stroke(); } g.globalCompositeOperation = 'source-over'; for (var j = 0; j < 160; j++) { g.fillStyle = 'rgba(235,242,250,' + (0.12 + rnd() * 0.25) + ')'; g.beginPath(); g.arc(rnd() * 512, 226 + rnd() * 30, 0.4 + rnd() * 0.9, 0, 6.3); g.fill(); } });
     [1.05, 4.2, -2.1].forEach(function (cx) { var gl = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 0.96), basic({ map: gt, transparent: true, depthWrite: false })); gl.position.set(cx, 2.72, -0.035); car.add(gl); });
@@ -389,7 +417,7 @@
   var held = /[?&]hold=1/.test(location.search), going = !held, dist = /[?&]at=([\d.]+)/.test(location.search) ? parseFloat(RegExp.$1) : 0, speed = 0, last = performance.now(), sized = '', stopped = false, drawn = 0;
   if (going) speed = 30;
   window.__oxGo = function () { going = true; };
-  window.__eng = { state: function () { return { held: !going, speed: speed, dist: dist, drawn: drawn, cans: CANS, calls: renderer.info.render.calls }; }, scene: function () { return scene; }, camera: function () { return camera; } };
+  window.__eng = { crows: function () { return crows.length; }, state: function () { return { held: !going, speed: speed, dist: dist, drawn: drawn, cans: CANS, calls: renderer.info.render.calls }; }, scene: function () { return scene; }, camera: function () { return camera; } };
   function size() { var w = window.innerWidth, h = window.innerHeight, k = w + 'x' + h; if (k === sized || !w || !h) return; sized = k; renderer.setSize(w, h, false); camera.aspect = w / h; /* a tall window keeps the same width of country in view */ camera.fov = w / h < 1.5 ? Math.min(78, 2 * Math.atan(Math.tan(FOV / 2 * Math.PI / 180) * 1.5 / (w / h)) * 180 / Math.PI) : FOV; camera.updateProjectionMatrix(); }
   window.addEventListener('resize', size);
   window.addEventListener('pagehide', function () { stopped = true; try { scene.traverse(function (o) { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(function (m) { if (m.map) m.map.dispose(); m.dispose(); }); }); renderer.dispose(); } catch (e) {} });
@@ -406,6 +434,7 @@
     camera.position.set(EYE.x, EYE.y + k * (Math.sin(tt * 1.7) * 0.006 + Math.max(0, Math.sin(tt * 7.3)) * 0.003), EYE.z + k * Math.sin(tt * 0.9) * 0.008);
     camera.lookAt(LOOK.x, LOOK.y + k * Math.sin(tt * 1.1) * 0.12, LOOK.z);
     scene.userData.car.position.set(0, k * Math.sin(tt * 1.7 + 0.6) * 0.003, 0);
+    if (crowFly) crowFly(now / 1000);
     renderer.render(scene, camera); drawn++;
   }
   requestAnimationFrame(frame);

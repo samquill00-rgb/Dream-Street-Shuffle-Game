@@ -7592,6 +7592,28 @@ def strand_bus_rounded(r):
     r.page.screenshot(path=os.path.join(SHOTS, "strand-bus.png"))
 
 
+@check("strand-fronts-detailed", "2026-12-06 (Sam, after the graphics check of the walk to Waterloo found the Strand's flat fronts, blurred shop windows and box bin: \"Yes, do it\"): each of the eight shops on your side of the Strand has its own front painted at close-up scale with real detail in it, the floors above are their own picture, and the bins are round, not boxes.")
+def strand_fronts_detailed(r):
+    r.page.goto("http://127.0.0.1:%d/waterloo-walk.html?stage=strand&mute=1&t=%d" % (r.port, int(time.time())), timeout=90000)
+    r.wait_for("() => !!window.__walk && window.__walk.state().id === 'strand'", 60000, "the walk's Strand stage")
+    r.page.wait_for_timeout(1500)
+    m = r.page.evaluate("""() => { var fronts = [], bins = 0, boxBins = 0, above = 0; window.__walk.scene().traverse(function (o) { if (!o.isMesh) return; var q = o.geometry.parameters || {};
+      if (o.geometry.type === 'BoxGeometry' && Math.abs(q.width - 0.55) < 0.01 && Math.abs(q.height - 1.05) < 0.01) boxBins++;
+      if (o.userData.dss === 'bin' && o.geometry.type === 'CylinderGeometry') bins++;
+      if (o.userData.dss === 'strand-above' && o.material.map && o.material.map.image.width >= 2048) above++;
+      if (o.userData.dss !== 'shopfront' || !o.material.map) return; var c = o.material.map.image, s = document.createElement('canvas'); s.width = s.height = 48; var g = s.getContext('2d'); g.drawImage(c, 0, 0, 48, 48);
+      var d = g.getImageData(0, 0, 48, 48).data, seen = {}; for (var i = 0; i < d.length; i += 4) seen[(d[i] >> 4) + ',' + (d[i + 1] >> 4) + ',' + (d[i + 2] >> 4)] = 1; fronts.push({ w: c.width, tones: Object.keys(seen).length }); });
+      return { fronts: fronts, bins: bins, boxBins: boxBins, above: above }; }""")
+    r.info = "%r" % m
+    r.expect(len(m["fronts"]) == 8, "found %d painted shop fronts on your side of the Strand, expected eight" % len(m["fronts"]))
+    for f in m["fronts"]:
+        r.expect(f["w"] >= 1024 and f["tones"] >= 40, "a shop front is small or nearly bare (%r)" % f)
+    r.expect(m["above"] == 1, "the floors over the shops have no picture of their own")
+    r.expect(m["bins"] == 3 and m["boxBins"] == 0, "the Strand's bins are not three round ones (%r)" % m)
+    r.page.evaluate("() => { window.__walk.goto(0.12); window.__walk.look(0.9, 0); }"); r.page.wait_for_timeout(1200)
+    r.page.screenshot(path=os.path.join(SHOTS, "strand-fronts.png"))
+
+
 @check("alba-way-on-in-the-window", "2026-12-02 (Sam, after the climb to the roof: \"when you reach the view at the top of the building it gets stuck and there no way on\"): on both Albas, at laptop window sizes down to 700 px tall, the pane of words and its link (Traveller, wake! or Traveller, sleep!) are wholly inside the window and the link is on top.")
 def alba_way_on_in_the_window(r):
     J = "() => { var p = document.querySelector('tw-story > tw-passage:not(.dss-ghost)'), pane = p && p.querySelector('.ending-pane'); if (!pane) return null; var q = pane.getBoundingClientRect(); var l = [].filter.call(p.querySelectorAll('.ending-pane tw-link'), function (l) { return l.getBoundingClientRect().width > 0; })[0]; if (!l) return { pane: [q.top, q.bottom], link: null, h: innerHeight }; var b = l.getBoundingClientRect(), e = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return { h: innerHeight, pane: [Math.round(q.top), Math.round(q.bottom)], link: [Math.round(b.top), Math.round(b.bottom)], text: l.textContent.trim(), top: !!e && (e === l || l.contains(e) || e.contains(l) && e.closest('.ending-pane') === pane), by: e ? (e.tagName + '.' + (e.className && e.className.baseVal === undefined ? e.className : '') + '#' + e.id + ' in ' + ((e.closest('[class]') || {}).className || '')).slice(0, 160) : 'nothing', zoom: pane.style.zoom || '1', fs: parseFloat(getComputedStyle(l).fontSize) * (parseFloat(pane.style.zoom) || 1) }; }"

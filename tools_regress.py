@@ -7078,6 +7078,21 @@ def climb_alone_has_a_way_on(r):
     r.page.wait_for_timeout(3500)
     r.expect(r.js("() => getComputedStyle(document.getElementById('again')).display") == "none", "framed in the game the page showed its own Climb again button")
 
+@check("climb-no-stall-mid-climb", "2026-12-06 (Sam: \"It sort of stutters and paudes at the final portal to the stairs (which ends with the door)\"): the game's view of Oxford Street was built as the last stretch began and held the picture still for three seconds or more. It is built behind the opening black instead: once the black has lifted, no frame of the climb is held longer than a second and a half, and the climb still ends on the game's view.")
+def climb_no_stall_mid_climb(r):
+    r.page.goto("http://127.0.0.1:%d/centre-point-climb.html?mute=1&t=%d" % (r.port, int(time.time())), timeout=90000)
+    r.wait_for("() => !!window.__climb", 60000, "the climb alone")
+    r.page.evaluate("() => { window.__gaps = []; var last = 0; function f(n) { if (last && n - last > 400) { var s = window.__climb.state(); window.__gaps.push({ gap: Math.round(n - last), stage: s.stage, s: +s.s.toFixed(1), clear: document.getElementById('veil').classList.contains('clear') }); } last = n; requestAnimationFrame(f); } requestAnimationFrame(f); }")
+    r.wait_for("() => document.getElementById('veil').classList.contains('clear')", 15000, "the opening black to lift")
+    r.page.wait_for_timeout(2500); r.page.evaluate("() => window.__climb.auto(true)")
+    r.wait_for("() => window.__climb.state().ended", 150000, "the roof's edge")
+    gaps = r.page.evaluate("() => window.__gaps"); end = r.page.evaluate("() => window.__climb.state().vista")
+    r.info = "held frames %r" % gaps
+    bad = [g for g in gaps if g["clear"] and g["gap"] > 1500]
+    r.expect(not bad, "the climb's picture was held still after the black had lifted (%r)" % bad)
+    r.expect(end["on"], "the climb did not end on the game's view of Oxford Street (%r)" % end)
+
+
 @check("climb-way-on-straight-away", "2026-12-03 (Sam, stuck on the bare view at the top of Centre Point: \"I didnt wait long. The option for the next step should appear straight wway\"): from reaching the roof's edge in the game, the Alba's words are up with their link on top and pressable within four seconds (it was about eight), over the climb's own view, which the Alba does not build again; the link lets the view go, the Alba's overlays stand over it, and the view is gone when the Alba is left.")
 def climb_way_on_straight_away(r):
     _climb_to_the_alba(r, False)

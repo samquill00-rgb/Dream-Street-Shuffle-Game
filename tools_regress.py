@@ -2298,7 +2298,8 @@ def _(r):
 # way on not yet taken, up to 30 pages or back to Dean Street. On every page: no errors (the watchers), any 3D view
 # is not blank, and the page fits a 1440x900 laptop screen without scrolling.
 WORLD_GAMES = {"The Climb": "hc-win", "Nazca Race": "nz-race-win", "The Reclamation": "rc-win", "Pyramid Run": "pyr-run-win"}   # each game's hidden way on for a win, taken by the world walks
-WORLD_ENDS = {"Night Ahead Part Two": 1, "The Fetch": 1, "Walk to Waterloo": 1, "Black page": 1, "White page": 1, "Dawn": 1}   # 2026-11-27: Go now in the Sanctum goes to the walk to Waterloo, played by its own check (waterloo-walk-wired) #   # 2026-11-15: the two last pages of the game have no way on by design; a walk that goes on past the Fetch ends there
+WORLD_ENDS = {"Night Ahead Part Two": 1, "The Fetch": 1, "Walk to Waterloo": 1, "Climb Centre Point": 1,   # 2026-12-06: without the poem, Go now in the Sanctum goes by the Fetch to the climb, played by its own checks
+               "Black page": 1, "White page": 1, "Dawn": 1}   # 2026-11-27: Go now in the Sanctum goes to the walk to Waterloo, played by its own check (waterloo-walk-wired) #   # 2026-11-15: the two last pages of the game have no way on by design; a walk that goes on past the Fetch ends there
 WORLDS = ["himalayas", "nazca", "easter", "pyramid", "ezekiel"]
 # 2026-11-18: pages that go on by themselves, with nothing to press (the Dawn Approach is a view held for 16 s, then the last page comes). The walker
 # gave every page 8 s to show a way on, which with its other waits came to about 16 s: a full run on 16 Nov lost that race once on Dawn Approach Black

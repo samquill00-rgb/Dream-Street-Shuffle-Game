@@ -7452,6 +7452,24 @@ def climb_revelation_scrawls(r):
     r.page.screenshot(path=os.path.join(SHOTS, "climb-revelation.png"))
 
 
+@check("climb-walls-grimy", "2026-12-06 (Sam, of the stair's graffiti: \"this still looks like computer text on computer walls, make it look more real and grimey\"): the stair's concrete carries fine detail (grain, joints, stains) and not only soft blotches, and every painted piece on it is made of the paint that takes the wall's grain and dirt.")
+def climb_walls_grimy(r):
+    r.page.goto("http://127.0.0.1:%d/centre-point-climb.html?stage=top&vista=0&mute=1&t=%d" % (r.port, int(time.time())), timeout=90000)
+    r.wait_for("() => !!window.__climb", 30000, "the climb page")
+    r.page.wait_for_timeout(2500)
+    m = r.js("""() => { var c = window.__climb, LF = 2 * 2.7 + 2 * Math.PI * 0.7; c.at(33 * LF + 4.6); c.look(0.9, 0.1); return new Promise(function (res) { setTimeout(function () {
+      var gl = c.renderer.getContext(), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, n = 160, px = new Uint8Array(n * n * 4); c.renderer.setRenderTarget(null); c.renderer.render(c.scene, c.cam);
+      gl.readPixels(Math.floor(W * 0.12), Math.floor(H * 0.45), n, n, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      var d = 0, k = 0, sum = 0; for (var y = 0; y < n - 1; y++) for (var x = 0; x < n - 1; x++) { var i = (y * n + x) * 4, l = px[i] + px[i + 1] + px[i + 2]; d += Math.abs(l - (px[i + 4] + px[i + 5] + px[i + 6])) + Math.abs(l - (px[i + n * 4] + px[i + n * 4 + 1] + px[i + n * 4 + 2])); sum += l; k++; }
+      var paint = 0, plain = 0; c.scene.traverse(function (o) { if (!o.userData || !o.userData.graffiti) return; if (o.material.customProgramCacheKey && /^cpc-paint/.test(o.material.customProgramCacheKey())) paint++; else plain++; });
+      res({ rough: d / k / 6, mean: sum / k / 3, paint: paint, plain: plain }); }, 900); }); }""")
+    r.info = "wall detail %.2f levels between neighbouring pixels (mean brightness %.0f); %d painted pieces in the wall's paint, %d not" % (m["rough"], m["mean"], m["paint"], m["plain"])
+    r.expect(m["mean"] > 8, "the wall photographed for its detail is black (mean %.1f): the view is wrong" % m["mean"])
+    r.expect(m["rough"] >= 0.5, "the stair wall is smooth again: neighbouring pixels differ by %.2f levels" % m["rough"])
+    r.expect(m["paint"] >= 50 and m["plain"] == 0, "%d painted pieces do not take the wall's grain and dirt" % m["plain"])
+    r.page.screenshot(path=os.path.join(SHOTS, "climb-walls-grimy.png"))
+
+
 @check("no-escape-on-a-failed-night", "2026-12-04 (Sam, reversing 'offered for every exit' for a night that fails: \"The train should not be able to end a failed night, it's the escape\"): at the foot of Centre Point a night that does not pass the white ending's test (here the poem whole, one flower) is offered CLIMB THE TOWER alone, centred, whole in the window and on top; there is no ESCAPE button and no hidden Escape link. This retires escape-past-the-slip, whose road no longer exists.")
 def no_escape_on_a_failed_night(r):
     scratch_passage(r, "T-escape-failed", '(display: "Night Resets")(display: "Test Start 3 Set")(set: $alba to (a: $alba1, $alba2, $alba3))(set: $lilyCount to 1)(go-to: "Approach Centre Point")')

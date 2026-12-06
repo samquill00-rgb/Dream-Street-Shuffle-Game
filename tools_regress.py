@@ -5867,10 +5867,10 @@ def _(r):
     r.expect(not after["held"] and after["ready"], "the wake did not let the view go (%r)" % after)
     r.expect(after["pane"] < 0.1, "the words are still up after the wake (opacity %.2f)" % after["pane"])
     r.expect(c2 is not None and c2 != c1, "the camera did not move after the wake (%r)" % c2)
-    r.wait_for("() => ((document.getElementById('dss-pn') || {}).textContent || '').trim() === 'White page'", 30000, "the White page after the wake (since 2026-11-25 note 64; the Dawn came straight on before)")
+    r.wait_for("() => ((document.getElementById('dss-pn') || {}).textContent || '').trim() === 'Black page'", 30000, "the Black page after the wake (2026-12-06, Sam: at the tower both endings go to black; the White page is the train's)")
     walked = list(dict.fromkeys(r.js("() => window.__dssWalked") or []))
     r.info = "walked %s; held %r; camera %r then %r" % (" > ".join(walked), held, c1, c2)
-    r.expect(walked == ["Alba Complete", "White page"], "the alba went %s" % " > ".join(walked))
+    r.expect(walked == ["Alba Complete", "Black page"], "the alba went %s" % " > ".join(walked))
 
 
 @check("white-ending-by-play", "2026-11-18 (never played before: 'the White page reached by play' stood under Not covered in three handoffs): with the poem whole, Alba Complete's photograph is pocketed and put away, Traveller, wake! leads through Dawn Approach White to the White page, and PLUS. ULTRA. to the Dawn, with no error, no blank view and no scroll")
@@ -5905,7 +5905,7 @@ def white_ending_by_play(r):
     r.info = "walked: " + " > ".join(walked) + " (looked at: " + " > ".join(seen) + ")"
     r.expect(not bad, "; ".join(dict.fromkeys(bad)))
     seen = walked
-    r.expect(seen == ["Alba Complete", "White page", "Dawn"], "the White ending went %s (since 2026-11-25 note 64 the White page stands between the alba's view and the Dawn again)" % " > ".join(seen))
+    r.expect(seen == ["Alba Complete", "Black page", "Dawn"], "the tower's passing ending went %s (2026-12-06, Sam: \"Get rid of the white page ending\": at the tower it ends on the Black page; the White page is the train's)" % " > ".join(seen))
 
 
 
@@ -7093,6 +7093,37 @@ def climb_no_stall_mid_climb(r):
     r.expect(end["on"], "the climb did not end on the game's view of Oxford Street (%r)" % end)
 
 
+@check("tower-ends-black-then-vines", "2026-12-06 (Sam: \"I want there to always be a black page for about 3 seconds at the top of centrepoint, Get rid of the white page ending. Entirely black for a few seconds and then the vines grow. That should be how both end\"): the Black page shows nothing for its first five seconds (\"Make the black page last five seconds\"), then the vines grow and the signals and words follow; the tower's Alba Complete goes to it, and the train's still goes to the White page.")
+def tower_ends_black_then_vines(r):
+    import html as _h2
+    t = n25_built(); i = t.find('name="Alba Complete"'); A = _h2.unescape(t[i:t.find("</tw-passagedata>", i)])
+    r.expect('(if: $trainOut is true)[(link-goto: "White page")](else:)[(link-goto: "Black page")]' in A, "Alba Complete does not send the tower to the Black page and the train to the White page")
+    LOOK = "() => { var q = function (s) { return [].slice.call(document.querySelectorAll('tw-story > tw-passage:not(.dss-ghost) ' + s + ', tw-story > ' + s)); }; var op = function (e) { return +getComputedStyle(e).opacity; }; var sw = document.querySelector('.ending-switchboard'), pu = document.querySelector('.plus-ultra-fade'); return { vines: Math.max.apply(null, [0].concat([].map.call(document.querySelectorAll('.ev-vine, .ev-vine-h, .ev-leaf, .ev-bell'), op))), board: sw ? op(sw) : -1, plus: pu ? op(pu) : -1, words: /EXPLICIT/.test((document.querySelector('tw-story > tw-passage:not(.dss-ghost)') || {}).textContent || '') }; }"
+    r.go("Black page", wait=0)
+    r.wait_for("() => ((document.getElementById('dss-pn') || {}).textContent || '').trim() === 'Black page' && !!document.querySelector('.ev-vine')", 60000, "the Black page")
+    t0 = time.time(); early = []
+    while time.time() - t0 < 4.5:
+        early.append(r.js(LOOK)); r.page.wait_for_timeout(300)
+    r.page.screenshot(path=os.path.join(SHOTS, "tower-black-early.png"))
+    worst = {k: max(e[k] for e in early) for k in ("vines", "board", "plus")}
+    r.expect(worst["vines"] < 0.02 and worst["board"] < 0.02 and worst["plus"] < 0.02 and not any(e["words"] for e in early), "the Black page is not wholly black in its first four and a half seconds (%r)" % worst)
+    r.page.wait_for_timeout(max(0, int((7.2 - (time.time() - t0)) * 1000))); mid = r.js(LOOK)
+    r.expect(mid["vines"] > 0.4, "seven seconds in the vines are not growing (%r)" % mid)
+    r.page.wait_for_timeout(max(0, int((13 - (time.time() - t0)) * 1000))); late = r.js(LOOK)
+    r.page.screenshot(path=os.path.join(SHOTS, "tower-black-late.png"))
+    r.expect(late["board"] > 0.3 and late["words"], "thirteen seconds in the signals or EXPLICIT. LIBER. EST. are not up (%r)" % late)
+    r.wait_for("() => { var p = document.querySelector('.plus-ultra-fade'); return p && +getComputedStyle(p).opacity > 0.9; }", 12000, "PLUS. ULTRA. on the Black page")
+    r.info = "first 4.5 s %r; at 7 s %r; at 13 s %r" % (worst, mid, late)
+    # the train's road keeps the White page
+    scratch_passage(r, "T-train-alba", '(set: $trainOut to true)[[Walk on|Alba Complete]]')
+    r.go("T-train-alba", wait=4000); r.expect(press_link(r, "Walk on"), "the scratch page has no way on")
+    r.wait_for("() => [].some.call(document.querySelectorAll('tw-link'), function (l) { return /Traveller, wake!/.test(l.textContent) && l.getClientRects().length; })", 40000, "Traveller, wake! after the train")
+    r.page.wait_for_timeout(6000); r.clear_lore(); r.clear_slips()
+    r.js("() => { var l = [].filter.call(document.querySelectorAll('tw-story > tw-passage:not(.dss-ghost) .ending-pane tw-link'), function (x) { return /Traveller, wake!/.test(x.textContent); })[0]; if (l) l.click(); }")   # only the road is under test here; the press itself is played by white-ending-by-play
+    r.wait_for("() => /^(White|Black) page$/.test(((document.getElementById('dss-pn') || {}).textContent || '').trim())", 40000, "the page after the train's Alba")
+    r.expect(r.pn() == "White page", "after the train the Alba went to %r, not the White page" % r.pn())
+
+
 @check("climb-way-on-straight-away", "2026-12-03 (Sam, stuck on the bare view at the top of Centre Point: \"I didnt wait long. The option for the next step should appear straight wway\"): from reaching the roof's edge in the game, the Alba's words are up with their link on top and pressable within four seconds (it was about eight), over the climb's own view, which the Alba does not build again; the link lets the view go, the Alba's overlays stand over it, and the view is gone when the Alba is left.")
 def climb_way_on_straight_away(r):
     _climb_to_the_alba(r, False)
@@ -7164,7 +7195,7 @@ def _climb_to_the_alba(r, complete):
     r.expect(ov["ready"] and ov["z"] == "9999", "after the press the Alba's overlays are not over the view (%r)" % ov)
     r.page.screenshot(path=os.path.join(SHOTS, "climb-way-on-%s-after.png" % tag))
     r.wait_for("() => /^(White|Black) page$/.test(((document.getElementById('dss-pn') || {}).textContent || '').trim())", 30000, "the White or Black page after the Alba")
-    r.expect(r.pn() == ("White page" if complete else "Black page"), "after the Alba the page is %r" % r.pn())
+    r.expect(r.pn() == "Black page", "after the Alba the page is %r (2026-12-06: at the tower both endings go to the Black page)" % r.pn())
     r.page.wait_for_timeout(1200)
     left = r.js("() => ({ frame: !!document.getElementById('cpc-frame'), cls: document.documentElement.classList.contains('dss-climb-view'), flag: !!window.__dssClimbView })")
     r.expect(not left["frame"] and not left["cls"] and not left["flag"], "the climb's view was left behind after the Alba (%r)" % left)

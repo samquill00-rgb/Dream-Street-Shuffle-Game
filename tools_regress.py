@@ -7426,8 +7426,30 @@ def climb_wall_words(r):
     r.expect("'forty-fifth generation Roman'" in src, "\"forty-fifth generation Roman\" is not on the stair")
     r.expect("Marker Felt" in src and "Bradley Hand" in src and "Arial Narrow\", \"Helvetica Neue\", Arial, sans-serif'; widest" not in src, "the stair's words are set in a printer's face, not written (\"Make the lettering look more like handwriting\")")
     r.expect(src.count("daub('words'") == 7, "the stair carries %d painted pieces of plain words besides the note; six were asked for" % (src.count("daub('words'") - 1))
-    r.expect(src.count("daub('heartwords', ") == 1 and "'Jess + George\\n4EVA'" in src, "\"'Jess + George 4EVA' in a heart\" is not on the stair")
-    r.info = "la tristesse / durera / toujours half way up; No pasarán at the foot and under the roof; Jess + George 4EVA in a heart at the foot; E. L. Wisty wasn't here under the roof; nothing more terrible, nothing more true. half way up; forty-fifth generation Roman under the roof; all in a written hand"
+    r.expect(src.count("daub('heartwords', ") == 1 and "'JESS + Jorge\\n4EVA'" in src and "George" not in src.split("daub('heartwords', ")[1][:200], "\"change the spelling to 'JESS + Jorge'\": the heart on the stair does not read JESS + Jorge / 4EVA")
+    r.info = "la tristesse / durera / toujours half way up; No pasarán at the foot and under the roof; JESS + Jorge 4EVA in a heart at the foot; E. L. Wisty wasn't here under the roof; nothing more terrible, nothing more true. half way up; forty-fifth generation Roman under the roof; all in a written hand"
+
+
+@check("climb-revelation-scrawls", "2026-12-06 (Sam: \"change the spelling to 'JESS + Jorge' and centre it in the heart. I also what graffiti of various bits of the book of revelation scrawled on the walls. More the higher you get. They should be at different angles and can cross each other\"): Revelation is scrawled on the stair walls, few at the foot, more half way, most under the roof, at many angles and written over one another; the heart's words sit about its middle.")
+def climb_revelation_scrawls(r):
+    r.page.goto("http://127.0.0.1:%d/centre-point-climb.html?stage=top&vista=0&mute=1&t=%d" % (r.port, int(time.time())), timeout=90000)
+    r.wait_for("() => !!window.__climb", 30000, "the climb page")
+    r.page.wait_for_timeout(2500)
+    m = r.js("""() => { var c = window.__climb, T = c.THREE, out = [], heart = null; c.scene.traverse(function (o) { var k = o.userData && o.userData.graffiti; if (k === 'revelation') { var b = new T.Box3().setFromObject(o); out.push({ f: o.userData.floor, wall: o.userData.wall, tilt: o.userData.tilt, lo: [b.min.x, b.min.y, b.min.z], hi: [b.max.x, b.max.y, b.max.z] }); }
+      if (k === 'heartwords') { var im = o.material.map.image, g = im.getContext('2d'), d = g.getImageData(0, 0, im.width, im.height).data, w = im.width, h = im.height, sx = 0, n = 0, x, y;
+        for (y = Math.round(h * 0.24); y < h * 0.62; y += 2) for (x = Math.round(w * 0.2); x < w * 0.8; x += 2) if (d[(y * w + x) * 4 + 3] > 90) { sx += x; n++; } heart = { mid: n ? sx / n / w : -1, n: n }; } });
+      var cross = 0; for (var i = 0; i < out.length; i++) for (var j = i + 1; j < out.length; j++) { var a = out[i], b2 = out[j]; if (a.wall !== b2.wall) continue; var ok = true; for (var q = 0; q < 3; q++) if (a.hi[q] + 0.02 < b2.lo[q] || b2.hi[q] + 0.02 < a.lo[q]) ok = false; if (ok) cross++; }
+      return { n: out.length, low: out.filter(function (o) { return o.f < 5; }).length, mid: out.filter(function (o) { return o.f >= 16 && o.f < 20; }).length, top: out.filter(function (o) { return o.f >= 30; }).length, last: out.filter(function (o) { return o.f >= 33; }).length, tilts: out.map(function (o) { return o.tilt; }), cross: cross, heart: heart }; }""")
+    tilts = m["tilts"]
+    r.info = "%d scrawls: %d at the foot, %d half way, %d under the roof (%d on the last floor); %d pairs cross; angles %.2f to %.2f; heart's words centred at %.3f" % (m["n"], m["low"], m["mid"], m["top"], m["last"], m["cross"], min(tilts or [0]), max(tilts or [0]), (m["heart"] or {}).get("mid", -1))
+    r.expect(m["low"] >= 2 and m["low"] < m["mid"] < m["top"] and m["top"] >= 2 * m["mid"], "\"More the higher you get\": %d at the foot, %d half way, %d under the roof" % (m["low"], m["mid"], m["top"]))
+    r.expect(len(set(round(t, 2) for t in tilts)) >= 12 and max(tilts) - min(tilts) >= 1.0, "\"They should be at different angles\": the scrawls' angles are %s" % sorted(set(round(t, 2) for t in tilts)))
+    r.expect(m["cross"] >= 6, "\"can cross each other\": only %d pairs of scrawls overlap" % m["cross"])
+    r.expect(m["heart"] is not None and m["heart"]["n"] > 50 and abs(m["heart"]["mid"] - 0.5) < 0.035, "\"centre it in the heart\": the heart's words sit at %r of its width" % (m["heart"],))
+    src = r.js("() => fetch('centre-point-climb.html').then(function (x) { return x.text(); })")
+    r.expect("'JESS + Jorge\\n4EVA'" in src, "the heart does not read JESS + Jorge")
+    r.page.evaluate("() => { var c = window.__climb, LF = 2 * 2.7 + 2 * Math.PI * 0.7; c.at(33 * LF + 2.2); c.look(0, 0.15); }"); r.page.wait_for_timeout(1500)
+    r.page.screenshot(path=os.path.join(SHOTS, "climb-revelation.png"))
 
 
 @check("no-escape-on-a-failed-night", "2026-12-04 (Sam, reversing 'offered for every exit' for a night that fails: \"The train should not be able to end a failed night, it's the escape\"): at the foot of Centre Point a night that does not pass the white ending's test (here the poem whole, one flower) is offered CLIMB THE TOWER alone, centred, whole in the window and on top; there is no ESCAPE button and no hidden Escape link. This retires escape-past-the-slip, whose road no longer exists.")

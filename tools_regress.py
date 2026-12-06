@@ -7481,6 +7481,33 @@ def climb_scrawl_hands(r):
     r.expect(m["licences"] == 5, "only %d of the five licence files are beside the fonts" % m["licences"])
 
 
+@check("climb-page-has-note", "2026-12-06 (Sam: \"Add the NOTE button to the climb page\"): the climb opened on its own page has the NOTE button in test mode; a note typed there is saved to the game's own list with the place on the stair, typing a W in it does not walk you, and the button is not there inside the game's frame (the game's own is).")
+def climb_page_has_note(r):
+    r.page.goto("http://127.0.0.1:%d/centre-point-climb.html?stage=mid&vista=0&mute=1&t=%d" % (r.port, int(time.time())), timeout=90000)
+    r.wait_for("() => !!window.__climb && !!document.getElementById('dss-note-btn')", 30000, "the NOTE button on the climb's own page")
+    r.page.wait_for_timeout(1500)
+    before = r.js("() => JSON.parse(localStorage.getItem('dssPlaytestNotes') || '[]').length")
+    s0 = r.js("() => window.__climb.state().s")
+    b = r.js("() => { var q = document.getElementById('dss-note-btn').getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; }")
+    r.page.mouse.click(b[0], b[1])
+    r.wait_for("() => !!document.querySelector('#dss-playtest-note textarea')", 5000, "the note box after a press on NOTE")
+    where = r.js("() => document.querySelector('#dss-playtest-note .pn-where').textContent")
+    r.page.keyboard.type("wwww regression note, safe to delete", delay=40)
+    r.page.wait_for_timeout(600)
+    s1 = r.js("() => window.__climb.state().s")
+    r.page.screenshot(path=os.path.join(SHOTS, "climb-page-note.png"))
+    r.page.keyboard.press("Enter"); r.page.wait_for_timeout(500)
+    notes = r.js("() => JSON.parse(localStorage.getItem('dssPlaytestNotes') || '[]')")
+    r.js("() => { var l = JSON.parse(localStorage.getItem('dssPlaytestNotes') || '[]').filter(function (n) { return !/regression note, safe to delete/.test(n.note); }); localStorage.setItem('dssPlaytestNotes', JSON.stringify(l)); }")
+    r.info = "note box says %r; stair position %.2f before typing, %.2f after" % (where, s0, s1)
+    r.expect("Centre Point climb" in where and "mid stretch" in where, "the note box does not say where on the stair you are (%r)" % where)
+    r.expect(abs(s1 - s0) < 0.05, "typing W in the note walked you up the stair (%.2f to %.2f)" % (s0, s1))
+    r.expect(len(notes) == before + 1 and "regression note" in notes[-1]["note"] and "Centre Point climb" in notes[-1]["passage"], "the note was not saved to the game's list (%d before, %d after)" % (before, len(notes)))
+    r.page.goto("http://127.0.0.1:%d/centre-point-climb.html?embed=1&stage=mid&vista=0&t=%d" % (r.port, int(time.time())), timeout=90000)
+    r.wait_for("() => !!window.__climb", 30000, "the climb page as the game frames it"); r.page.wait_for_timeout(2500)
+    r.expect(not r.js("() => !!document.getElementById('dss-note-btn')"), "the climb's own NOTE button shows inside the game's frame, under the game's own")
+
+
 @check("no-escape-on-a-failed-night", "2026-12-04 (Sam, reversing 'offered for every exit' for a night that fails: \"The train should not be able to end a failed night, it's the escape\"): at the foot of Centre Point a night that does not pass the white ending's test (here the poem whole, one flower) is offered CLIMB THE TOWER alone, centred, whole in the window and on top; there is no ESCAPE button and no hidden Escape link. This retires escape-past-the-slip, whose road no longer exists.")
 def no_escape_on_a_failed_night(r):
     scratch_passage(r, "T-escape-failed", '(display: "Night Resets")(display: "Test Start 3 Set")(set: $alba to (a: $alba1, $alba2, $alba3))(set: $lilyCount to 1)(go-to: "Approach Centre Point")')

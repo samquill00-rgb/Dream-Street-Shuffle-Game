@@ -11773,6 +11773,7 @@ window.dssAudio = (function() {
     _muted = DSS_SOUND_OFF ? true : !!b;
     if (_muted && _pp) { try { pubPass(null, 0.1); } catch(e) {} } /* 2026-11-11: the pub walk-by loop */
     if (_muted && _shanty) { try { _shanty.stop(0.1); } catch(e) {} _shanty = null; } /* 2026-11-11: the Pillars shanty */
+    if (_muted && _trainOut) { try { trainMusic(false, 0.1); } catch(e) {} } /* 2026-12-06: the train's music */
     try { if (!DSS_SOUND_OFF) localStorage.setItem('dssMuted2', _muted ? '1' : '0'); } catch(e) {}
     var ac = ctx; // Use existing context only — don't force-create one to mute.
     if (ac) {
@@ -13707,6 +13708,7 @@ window.dssAudio = (function() {
   function _bedShouldPlay(bed, passageNode) {
     if (!passageNode) passageNode = document.querySelector('tw-passage');
     if (!passageNode) return false;
+    if (_trainHold && bed.label === 'piano-eoin') return false; /* 2026-12-06: the final piano waits for the train's music to fade */
     /* 2026-11-05 afternoon (Sam: "the typewriter bits go back to having no music, only the sounds"): the music beds (gap-*, wall-*) never play on a typewriter page; the real floors (the street under an outdoor typewriter page) still do, as before the nightwork */
     if (/^(gap|wall|soho)-/.test(bed.label || '') && _isTypewriterPage(passageNode)) return false;
     if (bed.label === 'soho-street' && passageNode.querySelector && passageNode.querySelector('#dss-title')) return true; /* 2026-11-05 evening (Sam: "i also want it to happen over the title page"): the street render plays on the Title */
@@ -14552,8 +14554,36 @@ window.dssAudio = (function() {
       _shanty = _playSample(SHANTY_URL, 0.45, 0, null, true);
     }, 2000); /* 2026-11-13 (Sam, note 2: "The vocals I added to the music here are too quiet and happen to quickly"): 0.24 to 0.45 (about +5.5 dB), and 2.6 s in instead of 0.6 s. 2026-11-14 (Sam, note 11: "The 'drunken sailor' audio should come in a tiny bit sooner"): 2.0 s in */
   }
+  /* 2026-12-06 (Sam: "I just wrote music for the last train out of waterloo ... I want it to kick in when you get on the train"; "It should fade out then bring in the final music"): his
+     "Last Train out of Waterloo" (train-out-of-waterloo.mp3, the file as he made it; train-out-originals/). It starts as the walk's train stage begins, plays once, and carries on over
+     the page after the train. The final piano (piano-eoin) is held back while it plays. The piece has no fade of its own, so its last 6 s are faded here; leaving the Alba for the
+     white page sooner fades it over 4 s. When it has gone the piano comes in. Level 0.5 puts it at the piano bed's loudness (about -27 LUFS): measured, not heard; his ear rules. */
+  var TRAIN_OUT_URL = 'train-out-of-waterloo.mp3', TRAIN_OUT_LEVEL = 0.5, TRAIN_OUT_SECS = 65.5, _trainOut = null, _trainOutT = [], _trainHold = false;
+  function _trainOutRelease() {
+    _trainHold = false; _trainOut = null; _trainOutT.forEach(function(t) { clearTimeout(t); }); _trainOutT = [];
+    try { var b = findBedByLabel('piano-eoin'), p = document.querySelector('tw-story > tw-passage:not(.dss-ghost)') || document.querySelector('tw-passage'); if (b && _bedShouldPlay(b, p)) _startBed(b); } catch(e) {}
+  }
+  function trainMusic(on, fade) {
+    if (on === 'warm') { _sample(TRAIN_OUT_URL); return; }
+    if (!on) {
+      if (!_trainHold || !_trainOut) return; /* not playing, or already on its way out */
+      var f = fade || 4, h = _trainOut; _trainOut = null; _trainOutT.forEach(function(t) { clearTimeout(t); }); _trainOutT = [];
+      try { h.stop(f); } catch(e) {}
+      _trainOutT.push(setTimeout(_trainOutRelease, f * 1000));
+      return;
+    }
+    if (_trainHold) return;
+    window.dssLastTrainMusic = Date.now(); /* debug/test marker, muted or not */
+    if (_muted) return;
+    _trainHold = true;
+    try { var pb = findBedByLabel('piano-eoin'); if (pb && pb.started) _stopBed(pb); } catch(e) {}
+    _trainOut = _playSample(TRAIN_OUT_URL, TRAIN_OUT_LEVEL, 0, null, true);
+    _trainOutT.push(setTimeout(function() { trainMusic(false, 6); }, (TRAIN_OUT_SECS - 6) * 1000));
+  }
+  function trainMusicState() { return { hold: _trainHold, playing: !!_trainOut, sounding: !!(_trainOut && _trainOut.src), level: TRAIN_OUT_LEVEL }; }
   function _transitionForPassage(passageNode) {
     if (!passageNode) return;
+    try { if (_trainOut) { var _tt = ' ' + (passageNode.getAttribute('tags') || '') + ' '; if (_tt.indexOf(' waterloo-walk ') < 0 && _tt.indexOf(' piano-bed ') < 0) trainMusic(false, 4); } } catch(e) {}
     if (_pp) pubPass(null, 0.35);
     try { var _tg = ' ' + (passageNode.getAttribute('tags') || '') + ' '; if (_tg.indexOf(' map-return-pillars ') >= 0) pillarsShanty(true); else if (_shanty || _shantyT) pillarsShanty(false); } catch(e) {}
     var tags = (passageNode.getAttribute('tags') || '').split(/\s+/).filter(Boolean);
@@ -16635,7 +16665,7 @@ window.dssAudio = (function() {
     registerAmbientBed: registerAmbientBed,
     updateAmbientBedsForPassage: updateAmbientBedsForPassage,
     openFrenchDoorAudio: openFrenchDoorAudio,
-    mapFootstep: mapFootstep, transitionDistance: transitionDistance, mapCab: mapCab, pubPass: pubPass, pillarsShanty: pillarsShanty, mapPigeons: mapPigeons, mapMatch: mapMatch, cardTurn: cardTurn, tabTick: tabTick, coinPocket: coinPocket, pongTock: pongTock, pongWall: pongWall, pongPoint: pongPoint, startTagTicks: startTagTicks, tagTickCount: function(){ return _tickTimers.length; },
+    mapFootstep: mapFootstep, transitionDistance: transitionDistance, mapCab: mapCab, pubPass: pubPass, pillarsShanty: pillarsShanty, trainMusic: trainMusic, trainMusicState: trainMusicState, mapPigeons: mapPigeons, mapMatch: mapMatch, cardTurn: cardTurn, tabTick: tabTick, coinPocket: coinPocket, pongTock: pongTock, pongWall: pongWall, pongPoint: pongPoint, startTagTicks: startTagTicks, tagTickCount: function(){ return _tickTimers.length; },
     scoreCue: scoreCue, _scoreState: function(){ var v=_scSt.voice; return { cue:_scSt.cue, voice: v ? { cue:v.cue, dead:v.dead, its:v.its.map(function(i){ return [i.off0, i.t0, +i.g.gain.value.toFixed(2), +i.h.gain.value.toFixed(2)]; }) } : null, bed: (function(b){ return b && b.gain ? +b.gain.gain.value.toFixed(2) : null; })(findBedByLabel('pyramid-music')), now: getCtx().currentTime }; },
     startBed: startBedByLabel, bedStartAt: function(label, t) { var b = findBedByLabel(label); if (b && !b.started) b._startAtOnce = t; }, soloBed: soloBedByLabel, bedLevel: function(label) { var b = findBedByLabel(label); return b ? b.volume : null; }, bedPlaying: function(label) { var b = findBedByLabel(label); return !!(b && b.started); }, ctxState: function() { return ctx ? ctx.state : 'none'; } /* 2026-11-14: read-only, for the regression player (is the sound unlocked?) */ /* 2026-11-14: read-only, for the regression player */, stopBed: stopBedByLabel, fadeBed: fadeBedByLabel, letBedFinish: letBedFinishByLabel,
     prewarmBed: prewarmBedByLabel,
@@ -42230,6 +42260,9 @@ var muted=false;try{muted=!!(window.dssAudio&&window.dssAudio.isMuted&&window.ds
 var f=document.createElement('iframe');f.id='ww-frame';f.title='The walk to Waterloo';f.setAttribute('allow','autoplay');f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#000;opacity:0;transition:opacity .8s ease;';f.src='waterloo-walk.html?embed=1'+(muted?'&mute=1':'');live=f;
 var left=false;
 f.addEventListener('load',function(){f.style.opacity='1';var w=null;try{w=f.contentWindow;}catch(e){}if(!w)return;try{w.focus();}catch(e){}
+/* 2026-12-06 (Sam: "I want it to kick in when you get on the train"): the walk says when the train stage begins, and the game plays his train music from then (dssAudio.trainMusic) */
+try{window.dssAudio.trainMusic('warm');}catch(e){}
+w.addEventListener('dss:walk-ride',function(){try{window.dssAudio.trainMusic(true);}catch(e){}});
 w.addEventListener('dss:walk-end',function(e){if(left)return;left=true;var cans=!!(e.detail&&e.detail.choices&&e.detail.choices.cans);f.setAttribute('data-end',cans?'cans':'none');f.style.opacity='0';setTimeout(function(){var p=host.isConnected&&host.closest('tw-passage');var l=p&&p.querySelector(cans?'.ww-ways .ww-cans tw-link':'.ww-ways .ww-none tw-link');if(l)l.click();},800);});});
 document.body.appendChild(f);},300);})();
 /* ====== THE ALBA'S WORDS FIT THE WINDOW (2026-12-02, Sam, after the climb: "when you reach the view at the top of the building it gets stuck and there no way on") ======
@@ -88420,6 +88453,8 @@ He puts the wrapped bird in the bin among the other things abandoned, fishes and
 (set: $keyEye to &quot;spent&quot;)(set: $dreamKey to &quot;&quot;)\
 (go-to: &quot;The Plain of Chebar&quot;)</tw-passagedata>
 </tw-storydata>
+
+
 
 
 

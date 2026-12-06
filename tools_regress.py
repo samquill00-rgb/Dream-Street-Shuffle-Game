@@ -7309,6 +7309,47 @@ def sanctum_train_wants_the_poem(r):
     r.info = "two lines held: Go now to the Fetch, Follow him to Centre Point, no Escape there"
 
 
+@check("train-music-from-boarding", "2026-12-06 (Sam: \"I just wrote music for the last train out of waterloo ... I want it to kick in when you get on the train\"; \"It should fade out then bring in the final music\"): his train music starts as the train stage begins, not before; the final piano is held back while it plays, on the walk and on the page after the train; when it has faded the piano comes in")
+def train_music_from_boarding(r):
+    PIANO = "() => !!(window.dssAudio && window.dssAudio.bedPlaying && window.dssAudio.bedPlaying('piano-eoin'))"
+    STATE = "() => window.dssAudio.trainMusicState()"
+    scratch_passage(r, "T-sanctum-held", '(set: $alba to (a: $alba1, $alba2, $alba3))[[Walk on|The Sanctum]]')
+    r.go("T-sanctum-held", wait=4000); r.expect(press_link(r, "Walk on"), "the scratch page has no way on")
+    r.wait_for("() => ((document.getElementById('dss-pn') || {}).textContent || '').trim() === 'The Sanctum'", 12000, "the Sanctum")
+    r.page.wait_for_timeout(2500); r.clear_lore(); r.clear_slips()
+    r.page.locator("tw-link:has-text('Go now')").first.click()
+    r.wait_for("() => !!document.getElementById('ww-frame')", 15000, "the walk's frame")
+    t0 = time.time(); fr = None
+    while time.time() - t0 < 60:
+        fr = next((f for f in r.page.frames if "waterloo-walk.html" in f.url), None)
+        try:
+            if fr and fr.evaluate("() => !!window.__walk"): break
+        except Exception:
+            pass
+        r.page.wait_for_timeout(500)
+    r.expect(fr is not None and fr.evaluate("() => !!window.__walk"), "the walk did not load in its frame")
+    r.page.wait_for_timeout(3000)
+    r.expect(not r.js("() => !!window.dssLastTrainMusic") and not r.js(STATE)["hold"], "the train's music started in the alley, before the train")
+    fr.evaluate("() => { window.__walk.choices.cans = true; window.__walk.enter(8); }")
+    r.wait_for("() => !!window.dssLastTrainMusic", 5000, "the train's music on boarding")
+    r.page.wait_for_timeout(1500)
+    st = r.js(STATE)
+    r.expect(st["hold"] and st["playing"], "boarding did not start the train's music (%s)" % st)
+    r.wait_for("() => window.dssAudio.trainMusicState().sounding", 15000, "the train's music file to load and sound")
+    r.wait_for("() => ((document.getElementById('dss-pn') || {}).textContent || '').trim() === 'Alba Complete'", 70000, "Alba Complete after the train")
+    r.page.wait_for_timeout(4000)
+    st = r.js(STATE)
+    r.expect(st["playing"], "the train's music stopped at the page after the train (%s)" % st)
+    r.expect(not r.js(PIANO), "the final piano came in over the train's music")
+    r.js("() => window.dssAudio.trainMusic(false, 1)")
+    r.page.wait_for_timeout(600)
+    r.expect(not r.js(PIANO), "the piano came in before the train's music had faded")
+    r.wait_for(PIANO, 6000, "the final piano after the train's music has faded")
+    st = r.js(STATE)
+    r.expect(not st["hold"] and not st["playing"], "the train's music still holds after its fade (%s)" % st)
+    r.info = "silent in the alley; on from boarding; piano held on the Alba page until the fade, then in"
+
+
 @check("no-escape-on-a-failed-night", "2026-12-04 (Sam, reversing 'offered for every exit' for a night that fails: \"The train should not be able to end a failed night, it's the escape\"): at the foot of Centre Point a night that does not pass the white ending's test (here the poem whole, one flower) is offered CLIMB THE TOWER alone, centred, whole in the window and on top; there is no ESCAPE button and no hidden Escape link. This retires escape-past-the-slip, whose road no longer exists.")
 def no_escape_on_a_failed_night(r):
     scratch_passage(r, "T-escape-failed", '(display: "Night Resets")(display: "Test Start 3 Set")(set: $alba to (a: $alba1, $alba2, $alba3))(set: $lilyCount to 1)(go-to: "Approach Centre Point")')

@@ -6954,10 +6954,13 @@ def n25_room_through_the_wheel(r):
 
 @check("waterloo-walk-wired", "2026-11-27 (Sam: \"a different ending ... for when you reach all 5 dreamworlds ... you walk from soho to waterloo and get on a train out of town\"; it \"just replaces centre point\"; \"the walk follows the chamber you reach after the Wheel of Ezekiel bit\"; \"you still reach the petal storm after you get the train\"): \"Go now should lead straight to the alley\": Go now in the Sanctum opens the walk, with no Fetch and no climb to Centre Point; Centre Point itself is as it was for every other night; the walk opens in its frame at the alley, the game's own music stops under it, and when the train has gone the night goes on to the Alba; the Dawn carries no door of its own. Planted twice: the passage's host div renamed (--plant=id=&quot;ww-host&quot;|||id=&quot;ww-gone&quot;), so no frame opens; and Go now sent back to the Fetch (--plant=[[Go now|Walk to Waterloo]]|||[[Go now|The Fetch]]).")
 def waterloo_walk_wired(r):
-    if SWAPS: scratch_passage(r, "T-nothing", "")
+    # 2026-12-06: Go now wants the poem whole (sanctum-train-wants-the-poem), so the Sanctum is entered holding it
+    scratch_passage(r, "T-sanctum-held", '(set: $alba to (a: $alba1, $alba2, $alba3))[[Walk on|The Sanctum]]')
     r.go("Approach Centre Point", wait=5000)
     r.expect(r.pn() == "Approach Centre Point" and not r.js("() => !!document.getElementById('ww-frame')"), "Centre Point no longer stands for other nights (page %r)" % r.pn())
-    r.go("The Sanctum", wait=4000); r.clear_lore(); r.clear_slips()
+    r.go("T-sanctum-held", wait=4000); r.expect(press_link(r, "Walk on"), "the scratch page has no way on")
+    r.wait_for("() => ((document.getElementById('dss-pn') || {}).textContent || '').trim() === 'The Sanctum'", 12000, "the Sanctum")
+    r.page.wait_for_timeout(2500); r.clear_lore(); r.clear_slips()
     r.page.locator("tw-link:has-text('Go now')").first.click()
     r.wait_for("() => !!document.getElementById('ww-frame')", 15000, "the walk's frame after Go now in the Sanctum")
     r.expect(r.pn() == "Walk to Waterloo", "the page under the walk is %r" % r.pn())
@@ -7283,6 +7286,28 @@ def train_road_has_its_own_line(r):
     r.expect("(else:)[London is all before you: Tyburn, Bloomsbury, Fitzrovia; St. Giles, at your feet;" in src0[k:src0.index(":: The Fetch", k)], "the night that passes at the tower has lost its long opening")
     src = open(TWEE, encoding="utf-8").read() if "TWEE" in globals() else open("Dream Street Shuffle.twee", encoding="utf-8").read()
     i = src.index(":: Climb Centre Point [piano-bed]"); r.expect("(set: $trainOut to false)" in src[i:i + 400], "the climb no longer clears the train's mark, so a later roof would speak the train's line")
+
+@check("sanctum-train-wants-the-poem", "2026-12-06 (Sam, on the train's last page saying \"You found the poem\" to a night that had not: \"Yes, gate it\"): in the Sanctum, Go now opens the walk to Waterloo only with the poem whole; without it Go now goes to the Fetch and on to the foot of Centre Point, where there is no ESCAPE")
+def sanctum_train_wants_the_poem(r):
+    PN = "() => ((document.getElementById('dss-pn') || {}).textContent || '').trim()"
+    scratch_passage(r, "T-sanctum-bare", '(set: $alba to (a: $alba1, $alba2))[[Walk on|The Sanctum]]')
+    r.go("T-sanctum-bare", wait=4000); r.expect(press_link(r, "Walk on"), "the scratch page has no way on")
+    r.wait_for("() => ((document.getElementById('dss-pn') || {}).textContent || '').trim() === 'The Sanctum'", 12000, "the Sanctum")
+    r.page.wait_for_timeout(2500); r.clear_lore(); r.clear_slips()
+    ways = r.js("() => [].filter.call(document.querySelectorAll('tw-passage tw-link'), function (e) { return !e.closest('.dss-ghost') && e.textContent.trim() === 'Go now'; }).length")
+    r.expect(ways == 1, "the Sanctum shows %d Go now links, not one" % ways)
+    r.expect(not r.js(NO_HARLOWE_ERROR), "a Harlowe error in the Sanctum: %s" % r.js(NO_HARLOWE_ERROR))
+    r.page.locator("tw-link:has-text('Go now')").first.click()
+    r.page.wait_for_timeout(6000); r.clear_lore(); r.clear_slips()
+    r.expect(r.js(PN) == "The Fetch", "with a line missing, Go now led to %r, not the Fetch" % r.js(PN))
+    r.expect(not r.js("() => !!document.getElementById('ww-frame')"), "the walk to Waterloo opened without the whole poem")
+    r.expect(not r.js(NO_HARLOWE_ERROR), "a Harlowe error at the Fetch: %s" % r.js(NO_HARLOWE_ERROR))
+    r.expect(press_link(r, "Follow him"), "the Fetch has no Follow him after the Sanctum")
+    r.wait_for("() => ((document.getElementById('dss-pn') || {}).textContent || '').trim() === 'Approach Centre Point'", 15000, "the foot of Centre Point")
+    r.page.wait_for_timeout(3000)
+    r.expect(not r.js("() => !!document.querySelector('.cp-escape tw-link')"), "the foot of Centre Point offers the Escape without the whole poem")
+    r.info = "two lines held: Go now to the Fetch, Follow him to Centre Point, no Escape there"
+
 
 @check("no-escape-on-a-failed-night", "2026-12-04 (Sam, reversing 'offered for every exit' for a night that fails: \"The train should not be able to end a failed night, it's the escape\"): at the foot of Centre Point a night that does not pass the white ending's test (here the poem whole, one flower) is offered CLIMB THE TOWER alone, centred, whole in the window and on top; there is no ESCAPE button and no hidden Escape link. This retires escape-past-the-slip, whose road no longer exists.")
 def no_escape_on_a_failed_night(r):

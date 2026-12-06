@@ -5090,6 +5090,34 @@ def haircut_once_a_run(r):
     r.info = "later night: %s; first visit: %s; carried by Another night, forgotten by BEGIN" % (later, first)
 
 
+@check("poem-carries-over-the-run", "2026-12-06 (Sam: \"the poem should carry over between nights so on later night you don't have to find it again\"; the ruling of 17-18 Nov, \"only across nights within one run\"): the lines held at the end of a night are held on the run's next night, as far as Dean Street; a fresh BEGIN forgets them")
+def poem_carries_over_the_run(r):
+    PARKED = "() => [].map.call(document.querySelectorAll('#dss-alba-carry tw-link'), function (e) { return e.textContent.trim(); })"
+    HELD = "() => localStorage.getItem('dssAlbaHeld')"
+    if SWAPS: scratch_passage(r, "T-nothing", "")   # serves the html through SWAPS when a bug is planted
+    r.go("Start", wait=6000)
+    # 1. Another night of the same run, two lines held: those two are pressed, the third stays parked (the session is cleared as the Another night button clears it, or the reload brings the last page back first)
+    r.js("() => { localStorage.setItem('dssRunCarry', '1'); localStorage.setItem('dssAlbaHeld', '13'); sessionStorage.clear(); }")
+    r.go("Start", wait=6000)
+    r.expect(r.pn() == "The Night Ahead", "Start did not lead to The Night Ahead (on %s)" % r.pn())
+    parked = r.js(PARKED)
+    r.expect("alba-carry-1" not in parked and "alba-carry-3" not in parked, "the held lines were not carried into the run's next night (still parked: %s)" % parked)
+    r.expect("alba-carry-2" in parked, "a line never found was carried (parked: %s)" % parked)
+    r.page.mouse.click(40, 320); r.page.wait_for_timeout(2500)
+    r.expect(press_link(r, "Step into the night"), "no way on from The Night Ahead")
+    r.wait_for("() => ((document.getElementById('dss-pn') || {}).textContent || '').trim() === 'Dean Street'", 15000, "Dean Street")
+    r.page.wait_for_timeout(3000)
+    r.expect(not r.js(NO_HARLOWE_ERROR), "a Harlowe error on Dean Street: %s" % r.js(NO_HARLOWE_ERROR))
+    street = r.js(HELD)
+    r.expect(street == "13", "the carried lines were not held on Dean Street (dssAlbaHeld is %r, wanted '13')" % street)
+    # 2. a fresh BEGIN forgets them
+    r.js("() => { localStorage.removeItem('dssRunCarry'); localStorage.setItem('dssAlbaHeld', '123'); sessionStorage.clear(); }")
+    r.go("Start", wait=6000)
+    fresh = r.js(PARKED)
+    r.expect(all(("alba-carry-%d" % n) in fresh for n in (1, 2, 3)), "a fresh BEGIN carried the last run's poem (parked: %s)" % fresh)
+    r.info = "lines 1 and 3 carried to Dean Street by Another night (held: %s); a fresh BEGIN carried none" % street
+
+
 def doorway_visit(r, link="Livonia Street"):
     """One doorway visit from Dean Street: press its link, hold the card until it closes, and say how the two bars moved and whether their numbers showed."""
     r.clear_lore(); r.clear_slips()

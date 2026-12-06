@@ -7493,6 +7493,22 @@ def waterloo_arch_at_an_angle(r):
     r.expect(b["y"] > 2.4, "the last metres are not up the steps (eye at %.2f m)" % b["y"])
 
 
+@check("waterloo-platform-has-its-sound", "2026-12-06 (Sam: \"I noticed that there is no sound bed/footsteps on the platform at waterloo, could those be added?\"): walking the platform, his station recording plays (the concourse clip, carried on), and it fades once you are on the train, which has his music.")
+def waterloo_platform_has_its_sound(r):
+    r.page.goto("http://127.0.0.1:%d/waterloo-walk.html?stage=platform&t=%d" % (r.port, int(time.time())), timeout=90000)
+    r.wait_for("() => !!window.__walk && window.__walk.state().id === 'platform'", 60000, "the walk's platform stage")
+    r.page.keyboard.press("Shift")   # the first press lets sound start
+    r.page.evaluate("() => window.__walk.auto(true)"); r.page.wait_for_timeout(3500)
+    a = r.page.evaluate("() => { var o = window.__walk.sound(), st = window.__walk.state(); return { id: st.id, clip: o.clip, w: o.waterloo || null }; }")
+    r.info = "platform %r" % a
+    r.expect(a["id"] == "platform", "the walk left the platform before it was heard (%s)" % a["id"])
+    r.expect(a["clip"] == "waterloo" and a["w"] and not a["w"]["paused"] and a["w"]["vol"] > 0.5 and a["w"]["t"] > 0.5, "walking the platform, the station recording is not playing (%r)" % a)
+    r.page.evaluate("() => { window.__walk.auto(false); window.__walk.enter(8); }"); r.page.wait_for_timeout(3500)
+    b = r.page.evaluate("() => { var o = window.__walk.sound(); return { id: window.__walk.state().id, clip: o.clip, w: o.waterloo || null }; }")
+    r.info += "; train %r" % b
+    r.expect(b["id"] == "train" and b["clip"] is None and b["w"] and (b["w"]["paused"] or b["w"]["vol"] < 0.05), "on the train the station recording is still playing (%r)" % b)
+
+
 @check("alba-way-on-in-the-window", "2026-12-02 (Sam, after the climb to the roof: \"when you reach the view at the top of the building it gets stuck and there no way on\"): on both Albas, at laptop window sizes down to 700 px tall, the pane of words and its link (Traveller, wake! or Traveller, sleep!) are wholly inside the window and the link is on top.")
 def alba_way_on_in_the_window(r):
     J = "() => { var p = document.querySelector('tw-story > tw-passage:not(.dss-ghost)'), pane = p && p.querySelector('.ending-pane'); if (!pane) return null; var q = pane.getBoundingClientRect(); var l = [].filter.call(p.querySelectorAll('.ending-pane tw-link'), function (l) { return l.getBoundingClientRect().width > 0; })[0]; if (!l) return { pane: [q.top, q.bottom], link: null, h: innerHeight }; var b = l.getBoundingClientRect(), e = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return { h: innerHeight, pane: [Math.round(q.top), Math.round(q.bottom)], link: [Math.round(b.top), Math.round(b.bottom)], text: l.textContent.trim(), top: !!e && (e === l || l.contains(e) || e.contains(l) && e.closest('.ending-pane') === pane), by: e ? (e.tagName + '.' + (e.className && e.className.baseVal === undefined ? e.className : '') + '#' + e.id + ' in ' + ((e.closest('[class]') || {}).className || '')).slice(0, 160) : 'nothing', zoom: pane.style.zoom || '1', fs: parseFloat(getComputedStyle(l).fontSize) * (parseFloat(pane.style.zoom) || 1) }; }"

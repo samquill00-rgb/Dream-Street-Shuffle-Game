@@ -7354,19 +7354,21 @@ def train_music_from_boarding(r):
     r.info = "silent in the alley and at the platform; on as the train pulls out; piano held on the Alba page until the fade, then in"
 
 
-@check("climb-wall-words", "2026-12-06 (Sam: \"can we add some grafiti to the centre point staitcase?\"; \"let me tell you what to put\"; \"la tristesse / durera  / toujours\"; \"No pasarán (put this twice)\"; \"'Jess + George 4EVA' in a heart\", \"I guess '4EVA' on its own line\"; \"E. L. Wisty / woz not here\"; \"nothing more terrible, / nothing more true.\"): his three lines are painted on the stair wall half way up, as he typed them, and the page still runs")
+@check("climb-wall-words", "2026-12-06 (Sam: \"can we add some grafiti to the centre point staitcase?\"; \"let me tell you what to put\"; \"la tristesse / durera  / toujours\"; \"No pasarán (put this twice)\"; \"'Jess + George 4EVA' in a heart\", \"I guess '4EVA' on its own line\"; \"E. L. Wisty / woz not here\"; \"nothing more terrible, / nothing more true.\"; \"forty-fifth generation Roman\"; \"Make the lettering look more like handwriting\"): his three lines are painted on the stair wall half way up, as he typed them, and the page still runs")
 def climb_wall_words(r):
     r.page.goto("http://127.0.0.1:%d/centre-point-climb.html?stage=mid&at=0.5&vista=0" % r.port, timeout=90000)
     r.wait_for("() => !!window.__climb", 30000, "the climb page")
     r.page.wait_for_timeout(2500)
     src = r.js("() => fetch('centre-point-climb.html').then(function (x) { return x.text(); })")
     r.expect("'la tristesse\\ndurera\\ntoujours'" in src, "his words are not on the stair wall as he typed them")
-    r.expect(src.count("'No pasarán');") == 2, "\"No pasarán (put this twice)\": it is on the stair %d times" % src.count("'No pasarán');"))
+    r.expect(src.count("'No pasarán', ") == 2, "\"No pasarán (put this twice)\": it is on the stair %d times" % src.count("'No pasarán', "))
     r.expect("'E. L. Wisty\\nwoz not here'" in src, "\"E. L. Wisty / woz not here\" is not on the stair")
     r.expect("'nothing more terrible,\\nnothing more true.'" in src, "\"nothing more terrible, / nothing more true.\" is not on the stair")
-    r.expect(src.count("daub('words'") == 6, "the stair carries %d painted pieces of plain words besides the note; five were asked for" % (src.count("daub('words'") - 1))
+    r.expect("'forty-fifth generation Roman'" in src, "\"forty-fifth generation Roman\" is not on the stair")
+    r.expect("Marker Felt" in src and "Bradley Hand" in src and "Arial Narrow\", \"Helvetica Neue\", Arial, sans-serif'; widest" not in src, "the stair's words are set in a printer's face, not written (\"Make the lettering look more like handwriting\")")
+    r.expect(src.count("daub('words'") == 7, "the stair carries %d painted pieces of plain words besides the note; six were asked for" % (src.count("daub('words'") - 1))
     r.expect(src.count("daub('heartwords', ") == 1 and "'Jess + George\\n4EVA'" in src, "\"'Jess + George 4EVA' in a heart\" is not on the stair")
-    r.info = "la tristesse / durera / toujours half way up; No pasarán at the foot and under the roof; Jess + George 4EVA in a heart at the foot; E. L. Wisty woz not here under the roof; nothing more terrible, nothing more true. half way up"
+    r.info = "la tristesse / durera / toujours half way up; No pasarán at the foot and under the roof; Jess + George 4EVA in a heart at the foot; E. L. Wisty woz not here under the roof; nothing more terrible, nothing more true. half way up; forty-fifth generation Roman under the roof; all in a written hand"
 
 
 @check("no-escape-on-a-failed-night", "2026-12-04 (Sam, reversing 'offered for every exit' for a night that fails: \"The train should not be able to end a failed night, it's the escape\"): at the foot of Centre Point a night that does not pass the white ending's test (here the poem whole, one flower) is offered CLIMB THE TOWER alone, centred, whole in the window and on top; there is no ESCAPE button and no hidden Escape link. This retires escape-past-the-slip, whose road no longer exists.")

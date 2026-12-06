@@ -7433,8 +7433,8 @@ def climb_wall_words(r):
 @check("climb-revelation-scrawls", "2026-12-06 (Sam: \"change the spelling to 'JESS + Jorge' and centre it in the heart. I also what graffiti of various bits of the book of revelation scrawled on the walls. More the higher you get. They should be at different angles and can cross each other\"): Revelation is scrawled on the stair walls, few at the foot, more half way, most under the roof, at many angles and written over one another; the heart's words sit about its middle.")
 def climb_revelation_scrawls(r):
     r.page.goto("http://127.0.0.1:%d/centre-point-climb.html?stage=top&vista=0&mute=1&t=%d" % (r.port, int(time.time())), timeout=90000)
-    r.wait_for("() => !!window.__climb", 30000, "the climb page")
-    r.page.wait_for_timeout(2500)
+    r.wait_for("() => !!window.__climb && window.__climb.scene.userData.graffitiReady", 30000, "the climb page with its graffiti painted")
+    r.page.wait_for_timeout(1500)
     m = r.js("""() => { var c = window.__climb, T = c.THREE, out = [], heart = null; c.scene.traverse(function (o) { var k = o.userData && o.userData.graffiti; if (k === 'revelation') { var b = new T.Box3().setFromObject(o); out.push({ f: o.userData.floor, wall: o.userData.wall, tilt: o.userData.tilt, lo: [b.min.x, b.min.y, b.min.z], hi: [b.max.x, b.max.y, b.max.z] }); }
       if (k === 'heartwords') { var im = o.material.map.image, g = im.getContext('2d'), d = g.getImageData(0, 0, im.width, im.height).data, w = im.width, h = im.height, sx = 0, n = 0, x, y;
         for (y = Math.round(h * 0.24); y < h * 0.62; y += 2) for (x = Math.round(w * 0.2); x < w * 0.8; x += 2) if (d[(y * w + x) * 4 + 3] > 90) { sx += x; n++; } heart = { mid: n ? sx / n / w : -1, n: n }; } });
@@ -7468,6 +7468,17 @@ def climb_walls_grimy(r):
     r.expect(m["rough"] >= 0.5, "the stair wall is smooth again: neighbouring pixels differ by %.2f levels" % m["rough"])
     r.expect(m["paint"] >= 50 and m["plain"] == 0, "%d painted pieces do not take the wall's grain and dirt" % m["plain"])
     r.page.screenshot(path=os.path.join(SHOTS, "climb-walls-grimy.png"))
+
+
+@check("climb-scrawl-hands", "2026-12-06 (Sam, asked whether to ship scrawl fonts so the stair's graffiti is not in a system typeface and is the same on every machine: \"Yes, download them\"): the six handwriting faces load from assets/fonts with their licence files beside them, and the graffiti is painted only once they have.")
+def climb_scrawl_hands(r):
+    r.page.goto("http://127.0.0.1:%d/centre-point-climb.html?stage=low&vista=0&mute=1&t=%d" % (r.port, int(time.time())), timeout=90000)
+    r.wait_for("() => !!window.__climb && window.__climb.scene.userData.graffitiReady", 30000, "the climb page with its graffiti painted")
+    m = r.js("""() => { var names = ['DSS Sedgwick', 'DSS Nothing', 'DSS Reenie', 'DSS Marker', 'DSS Rock Salt', 'DSS Grace']; return Promise.all(['OFL-SedgwickAve.txt', 'OFL-ReenieBeanie.txt', 'OFL-NothingYouCouldDo.txt', 'OFL-CoveredByYourGrace.txt', 'LICENSE-Apache-2.0.txt'].map(function (f) { return fetch('assets/fonts/' + f).then(function (x) { return x.ok; }, function () { return false; }); })).then(function (lic) {
+      return { hands: window.__climb.scene.userData.hands || 0, ok: names.filter(function (n) { return document.fonts.check('40px "' + n + '"'); }), licences: lic.filter(Boolean).length }; }); }""")
+    r.info = "%d hands loaded (%s); %d licence files beside them" % (m["hands"], ", ".join(m["ok"]), m["licences"])
+    r.expect(m["hands"] == 6 and len(m["ok"]) == 6, "only %d of the six handwriting faces loaded: the graffiti is back in a system typeface" % m["hands"])
+    r.expect(m["licences"] == 5, "only %d of the five licence files are beside the fonts" % m["licences"])
 
 
 @check("no-escape-on-a-failed-night", "2026-12-04 (Sam, reversing 'offered for every exit' for a night that fails: \"The train should not be able to end a failed night, it's the escape\"): at the foot of Centre Point a night that does not pass the white ending's test (here the poem whole, one flower) is offered CLIMB THE TOWER alone, centred, whole in the window and on top; there is no ESCAPE button and no hidden Escape link. This retires escape-past-the-slip, whose road no longer exists.")

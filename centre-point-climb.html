@@ -358,11 +358,15 @@ window.addEventListener('error', function (e) { CPC_fail((e.message || 'a script
            a joined script, a quick scrawl), in whichever handwriting face the machine has (none is shipped with the game, so the hand differs a little from one computer to the next),
            leaning, each letter its own size and a little off the last, the line climbing or sagging as a wrist does, gone over twice so the paint is thick */
         words: function (g, w, h, col, text, hand) {
-          var HANDS = ['"Marker Felt", "Chalkboard SE", "Segoe Print", "Comic Sans MS", cursive', '"Bradley Hand", "Segoe Script", "Ink Free", "Lucida Handwriting", "Apple Chancery", cursive', '"Noteworthy", "Ink Free", "Segoe Print", "Chalkboard SE", "Comic Sans MS", cursive'];
-          var face = HANDS[(hand || 0) % 3], bold = hand === 1 ? 'bold ' : '', lean = [-0.1, -0.24, -0.16][(hand || 0) % 3];
-          var lines = String(text || '').split('\n'), fs = Math.floor(h * 0.86 / lines.length), q, widest; g.textBaseline = 'middle';
+          /* 2026-12-06 (Sam, asked whether to ship scrawl faces so the hand is not a system typeface and is the same on every machine: "Yes, download them"): six open-licence hands
+             in assets/fonts (see SOUND-SOURCES.md). His own lines use the first three, which keep capitals and small letters as he typed them; the Revelation scrawls use all six
+             (Permanent Marker and Rock Salt write everything in capitals). The old system faces stay behind them as a fallback */
+          var HANDS = ['"DSS Sedgwick", "Marker Felt", "Chalkboard SE", "Segoe Print", "Comic Sans MS", cursive', '"DSS Nothing", "Bradley Hand", "Segoe Script", "Ink Free", "Lucida Handwriting", "Apple Chancery", cursive', '"DSS Reenie", "Noteworthy", "Ink Free", "Segoe Print", "Chalkboard SE", "Comic Sans MS", cursive',
+            '"DSS Marker", "Marker Felt", "Chalkboard SE", cursive', '"DSS Rock Salt", "Marker Felt", "Chalkboard SE", cursive', '"DSS Grace", "Noteworthy", "Ink Free", cursive'];
+          var hi = (hand || 0) % HANDS.length, face = HANDS[hi], bold = '', lean = [-0.04, -0.1, -0.08, -0.06, 0, -0.08][hi], big = [1, 1, 1.25, 1, 0.8, 1.1][hi];
+          var lines = String(text || '').split('\n'), fs = Math.floor(h * 0.86 / lines.length * big), q, widest; g.textBaseline = 'middle';
           do { g.font = bold + fs + 'px ' + face; widest = 0; for (q = 0; q < lines.length; q++) widest = Math.max(widest, g.measureText(lines[q]).width * 1.03); fs -= 2; } while (widest > w * 0.88 && fs > 12);
-          paint(g, col, Math.max(1, fs * 0.035), 1); g.shadowBlur = fs * 0.06; var pts = [];
+          paint(g, col, Math.max(1, fs * [0.03, 0.075, 0.085, 0.02, 0.05, 0.055][hi]), 1); g.shadowBlur = fs * 0.06; var pts = []; /* the thin hands are gone over until they are a marker's width */
           lines.forEach(function (ln, li) {
             var lw = g.measureText(ln).width * 1.03, x = DRAW.mid ? (w - lw) / 2 : w * 0.05 + gr() * Math.max(0, w * 0.9 - lw) * 0.6, cy = h * (li + 0.5) / lines.length, climb = DRAW.mid ? 0 : (gr() - 0.6) * fs * 0.3, sag = DRAW.mid ? 0 : (gr() - 0.5) * fs * 0.16;
             for (var c = 0; c < ln.length; c++) {
@@ -420,10 +424,12 @@ window.addEventListener('error', function (e) { CPC_fail((e.message || 'a script
       }
       /* where the council's man has been with a roller: a block of the wrong grey over something older, its edges left as the roller left them */
       DRAW.buff = function (g, w, h, col) { g.fillStyle = col; for (var i = 0; i < 26; i++) { var x = w * 0.04 + gr() * w * 0.8, bw = w * (0.1 + gr() * 0.12), y0 = h * gr() * 0.14, y1 = h * (0.86 + gr() * 0.14); g.globalAlpha = 0.5 + gr() * 0.4; g.fillRect(x, y0, bw, y1 - y0); } g.globalAlpha = 1; };
+      var JOBS = [];
       function daub(kind, col, x, y, z, ry, w, h, tilt, text, hand, res) {
         var cw = Math.round((res || 384) * Math.max(1, w / h)), ch = Math.round((res || 384) * Math.max(1, h / w));
-        var c = cv(cw, ch, function (g, W, H) { DRAW[kind](g, W, H, col, text, hand); if (kind !== 'buff') { real(g, W, H, col, kind === 'heartwords' ? 0.35 : kind === 'words' ? 0.6 : 1); worn(g, W, H, 46); } });
-        var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), onWall(tex(c), kind === 'buff' ? 0.3 : kind === 'heartwords' ? 0.45 : MEDIUM[col] === 'dry' ? 0.95 : 0.7));
+        var c = document.createElement('canvas'); c.width = cw; c.height = ch; /* painted once the hands have loaded (JOBS, below) */
+        JOBS.push(function () { var g = c.getContext('2d'), W = cw, H = ch; DRAW[kind](g, W, H, col, text, hand); if (kind !== 'buff') { real(g, W, H, col, kind === 'heartwords' ? 0.35 : kind === 'words' ? 0.6 : 1); worn(g, W, H, 46); } if (c._tex) c._tex.needsUpdate = true; });
+        var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), onWall((c._tex = tex(c)), kind === 'buff' ? 0.3 : kind === 'heartwords' ? 0.45 : MEDIUM[col] === 'dry' ? 0.95 : 0.7));
         m.renderOrder = kind === 'buff' ? 1 : 2; m.position.set(x, y, z); m.rotation.set(0, ry, tilt || 0, 'YXZ'); m.userData.graffiti = kind; scene.add(m); return m;
       }
       var E = 0.006, SOUTH = Math.PI, NORTH = 0, WEST = Math.PI / 2, EAST = -Math.PI / 2;
@@ -436,8 +442,8 @@ window.addEventListener('error', function (e) { CPC_fail((e.message || 'a script
       /* the same day: "No pasarán (put this twice)" */
       daub('words', RED, -WX + E, F0 + HALF + 2.25, 0.9, WEST, 0.84, 0.3, -0.04, 'No pasarán', 0); /* at the foot of the tower, on the pier left of the first window */
       daub('words', BLACK, -WX + E, F2 + HALF + 1.1, -0.9, WEST, 0.84, 0.3, 0.05, 'No pasarán', 2); /* under the roof, on the pier right of the last window */
-      daub('heartwords', WHITE, -WX + E, F0 + HALF + 1.3, -0.9, WEST, 0.88, 0.88, 0.05, 'JESS + Jorge\n4EVA', 2); /* at the foot of the tower, right of the first window; "I guess '4EVA' on its own line" */
-      daub('words', CHAR, -WX + E, F2 + HALF + 2.3, 0.9, WEST, 0.84, 0.5, -0.04, 'E. L. Wisty\nwasn\'t here', 0); /* "E. L. Wisty / woz not here", then "cahnge woz not here to 'wasn't here'": under the roof, left of the last window */
+      daub('heartwords', WHITE, -WX + E, F0 + HALF + 1.3, -0.9, WEST, 0.88, 0.88, 0.05, 'JESS + Jorge\n4EVA', 0); /* at the foot of the tower, right of the first window; "I guess '4EVA' on its own line" */
+      daub('words', CHAR, -WX + E, F2 + HALF + 2.3, 0.9, WEST, 0.84, 0.5, -0.04, 'E. L. Wisty\nwasn\'t here', 5); /* "E. L. Wisty / woz not here", then "cahnge woz not here to 'wasn't here'": under the roof, left of the last window */
       daub('words', WHITE, -1.98, F1 + HALF + 1.12, -WZ + E, NORTH, 1.2, 0.5, 0.02, 'nothing more terrible,\nnothing more true.', 2); /* "nothing more terrible, / nothing more true.": half way up, on the wall ahead as you turn at the half landing, under its lamp */
       daub('words', RED, -1.98, F2 + HALF + 1.85, -WZ + E, NORTH, 1.28, 0.3, -0.02, 'forty-fifth generation Roman', 0); /* "forty-fifth generation Roman": under the roof, on the wall ahead as you turn at the last half landing; one line, as he typed it */
       /* 2026-12-06 (Sam: "I also what graffiti of various bits of the book of revelation scrawled on the walls. More the higher you get. They should be at different angles and
@@ -452,7 +458,7 @@ window.addEventListener('error', function (e) { CPC_fail((e.message || 'a script
         else if (wall === 'N') { x = a; z = -WZ + e; ry = NORTH; y = (a < -LX ? F + HALF : a > LX ? F + FH : upB(F, a)) + above; }
         else if (wall === 'W') { x = -WX + e; z = a; ry = WEST; y = F + HALF + above; }
         else { x = WX - e; z = a; ry = EAST; y = F + above; }
-        var m = daub('scrawl', col, x, y, z, ry, w, h, tilt, text, hand, 224); m.userData.graffiti = 'revelation'; m.userData.floor = f; m.userData.wall = wall; m.userData.tilt = tilt; m.userData.size = [w, h]; return m;
+        var m = daub('scrawl', col, x, y, z, ry, w, h, tilt, text, revN % 6, 224); m.userData.graffiti = 'revelation'; m.userData.floor = f; m.userData.wall = wall; m.userData.tilt = tilt; m.userData.size = [w, h]; return m;
       }
       var BUFF1 = 'rgba(112,108,100,.9)', BUFF2 = 'rgba(70,68,66,.85)', BUFF3 = 'rgba(128,120,104,.85)';
       [[WX - E, 1.1, -0.6, EAST, 1.1, 0.9, BUFF1, 1], [-0.2, HALF * 0.5 + 1.6, WZ - E, SOUTH, 1.5, 0.8, BUFF2, 0], [0.9, 17 * FH + HALF * 1.6 + 1.5, -WZ + E, NORTH, 1.3, 1.0, BUFF3, 17], [WX - E, 18 * FH + 1.4, -0.7, EAST, 1.0, 1.2, BUFF2, 18],
@@ -478,6 +484,14 @@ window.addEventListener('error', function (e) { CPC_fail((e.message || 'a script
       rev('N', 33, 0.2, 2.0, 2.3, 0.35, WHITE, 1, 'I am Alpha and Omega, the beginning and the end,\nthe first and the last.'); rev('N', 33, 0.5, 1.6, 1.9, -0.3, RED, 0, 'Even so, come, Lord Jesus.'); rev('N', 33, -0.2, 1.4, 1.6, 0.85, BLACK, 2, 'Surely I come quickly.');
       rev('N', 33, 0.9, 1.25, 1.3, 0.05, CHALK, 1, 'Behold, I come quickly'); rev('N', 33, -2.0, 1.6, 1.1, -0.2, RED, 0, 'It is done.');
       rev('E', 34, 0.6, 1.7, 1.3, 0.12, WHITE, 0, 'The Spirit and the bride say, Come.'); rev('E', 34, 0.55, 1.2, 1.2, -0.3, RED, 2, 'And let him that heareth say, Come.');
+      /* the hands are fetched, then every piece is painted, a few at a time so the stair never holds a frame for it; after three seconds they are painted in whatever hand the machine has */
+      (function () {
+        var went = false;
+        function go() { if (went) return; went = true; gs = 7411; var i = 0; (function step() { var t0 = performance.now(); while (i < JOBS.length && performance.now() - t0 < 10) JOBS[i++](); if (i < JOBS.length) setTimeout(step, 0); else scene.userData.graffitiReady = true; })(); }
+        var FACES = [['DSS Sedgwick', 'SedgwickAve-Regular.ttf'], ['DSS Nothing', 'NothingYouCouldDo.ttf'], ['DSS Reenie', 'ReenieBeanie.ttf'], ['DSS Marker', 'PermanentMarker-Regular.ttf'], ['DSS Rock Salt', 'RockSalt-Regular.ttf'], ['DSS Grace', 'CoveredByYourGrace.ttf']];
+        try { Promise.all(FACES.map(function (f) { return new FontFace(f[0], 'url(assets/fonts/' + f[1] + ')').load().then(function (ff) { document.fonts.add(ff); scene.userData.hands = (scene.userData.hands || 0) + 1; }); })).then(go, go); } catch (e) { go(); }
+        setTimeout(go, 3000);
+      })();
     })();
     /* what an empty building keeps on its stairs: sheets of newspaper, a paint tin */
     var paperM = new THREE.MeshStandardMaterial({ color: 0x9a968a, roughness: 0.95, side: THREE.DoubleSide });

@@ -30,6 +30,23 @@ window.WW_buildWaterloo = function (kit) {
   }
 
   function box(w, h, d, mat, x, y, z, parent) { var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); (parent || scene).add(m); return m; }
+  /* 2026-12-06 (Sam, of the bus on the Strand: "that's really blocky and bad, can we round the edhges?"): a box with its edges and corners rounded to radius r (rb at the foot, if it
+     should be tighter there). A box cut eight by eight on each face, its cuts gathered into the corners, each point then drawn in to the rounded form; normals follow the curve, and the
+     picture on each face keeps its proportions. Takes one material or the six of a box */
+  function rbox(w, h, d, r, mat, x, y, z, parent, rb) {
+    var n = 8, k = 3, g = new THREE.BoxGeometry(w, h, d, n, n, n), P = g.attributes.position, N = g.attributes.normal, T = g.attributes.uv, S = [w, h, d], i, a;
+    if (rb == null) rb = r;
+    function f(t, size) { var q = Math.round(t * n), e = r / size; return q <= k ? q / k * e : q >= n - k ? 1 - (n - q) / k * e : e + (q - k) / (n - 2 * k) * (1 - 2 * e); }
+    for (i = 0; i < P.count; i++) {
+      var p = [P.getX(i), P.getY(i), P.getZ(i)], ua = Math.abs(N.getX(i)) > 0.5 ? 2 : 0, va = Math.abs(N.getY(i)) > 0.5 ? 2 : 1;
+      for (a = 0; a < 3; a++) p[a] = (f(p[a] / S[a] + 0.5, S[a]) - 0.5) * S[a];
+      T.setXY(i, f(T.getX(i), S[ua]), f(T.getY(i), S[va]));
+      var ix = Math.max(-w / 2 + r, Math.min(w / 2 - r, p[0])), iy = Math.max(-h / 2 + rb, Math.min(h / 2 - r, p[1])), iz = Math.max(-d / 2 + r, Math.min(d / 2 - r, p[2]));
+      var dx = p[0] - ix, dy = p[1] - iy, dz = p[2] - iz, ry = dy < 0 ? rb : r, sy = dy * r / ry, l = Math.hypot(dx, sy, dz) || 1;
+      P.setXYZ(i, ix + dx / l * r, iy + sy / l * ry, iz + dz / l * r); N.setXYZ(i, dx / l, sy / l, dz / l);
+    }
+    var m = new THREE.Mesh(g, mat); m.position.set(x, y, z); (parent || scene).add(m); return m;
+  }
   function plane(w, h, mat, x, y, z, ry, rx, parent) { var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); if (ry) m.rotation.y = ry; if (rx) m.rotation.x = rx; (parent || scene).add(m); return m; }
   function glow(x, y, z, size, color, op, parent) {
     var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: kit.glowTex, color: color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: op == null ? 1 : op, fog: false }));
@@ -967,11 +984,36 @@ window.WW_buildWaterloo = function (kit) {
       for (var i = 0; i < 9; i++) { g.fillStyle = '#f2dfa4'; g.fillRect(16 + i * 54, 26, 48, 54); if (i !== 1 && i !== 5) g.fillRect(16 + i * 54, 132, 48, 58); g.fillStyle = 'rgba(40,34,28,.55)'; if (rnd() < 0.6) g.fillRect(26 + i * 54 + rnd() * 20, 50, 13, 30); if (rnd() < 0.5 && i !== 1 && i !== 5) g.fillRect(26 + i * 54 + rnd() * 20, 156, 13, 34); }
       g.fillStyle = '#8f1214'; g.fillRect(70, 128, 48, 100); g.fillRect(286, 128, 48, 100);
     }));
-    var traffic = [];
+    /* 2026-12-06 (Sam: "you see that buss, that's really blocky and bad, can we round the edhges?"): the buses and cabs were bare boxes with flat panels stuck on the ends. Each body
+       is now a rounded form (rbox), the roof's edges and the four corners turned; the front and back are painted (windscreens, the blind, the engine cover) so they curve with the body;
+       and both stand on wheels */
+    var busFront = tex(cv(256, 432, function (g, w, h) {
+      g.fillStyle = '#b0181a'; g.fillRect(0, 0, w, h); g.fillStyle = '#16181c'; g.fillRect(0, h - 22, w, 22);
+      function pane(x0, y0, x1, y1, rr) { g.beginPath(); g.moveTo(x0 + rr, y0); g.lineTo(x1 - rr, y0); g.quadraticCurveTo(x1, y0, x1, y0 + rr); g.lineTo(x1, y1 - rr); g.quadraticCurveTo(x1, y1, x1 - rr, y1); g.lineTo(x0 + rr, y1); g.quadraticCurveTo(x0, y1, x0, y1 - rr); g.lineTo(x0, y0 + rr); g.quadraticCurveTo(x0, y0, x0 + rr, y0); g.fill(); }
+      g.fillStyle = '#14161a'; pane(30, 44, w - 30, 150, 16); pane(26, 222, w - 26, 352, 18); /* the upper deck's glass, the driver's windscreen */
+      var sk = g.createLinearGradient(0, 44, 0, 150); sk.addColorStop(0, 'rgba(120,130,150,.22)'); sk.addColorStop(1, 'rgba(120,130,150,0)'); g.fillStyle = sk; pane(30, 44, w - 30, 150, 16);
+      g.fillStyle = '#0c0d10'; pane(46, 168, w - 46, 206, 6); g.fillStyle = '#ffb030'; g.fillRect(56, 176, 34, 22); for (var q = 0; q < 9; q++) if (q !== 4) g.fillRect(100 + q * 11, 180, 8, 14); /* the blind: a number and a place, too far to read */
+      g.fillStyle = '#0c0d10'; g.fillRect(126, 222, 4, 130); g.fillStyle = '#1a1c20'; pane(24, 366, 74, 396, 8); pane(w - 74, 366, w - 24, 396, 8); g.fillStyle = '#e8e2d0'; g.fillRect(104, 374, 48, 16); /* lamp housings, the number plate */
+    }));
+    var busBack = tex(cv(256, 432, function (g, w, h) {
+      g.fillStyle = '#a81618'; g.fillRect(0, 0, w, h); g.fillStyle = '#16181c'; g.fillRect(0, h - 22, w, 22);
+      function pane(x0, y0, x1, y1, rr) { g.beginPath(); g.moveTo(x0 + rr, y0); g.lineTo(x1 - rr, y0); g.quadraticCurveTo(x1, y0, x1, y0 + rr); g.lineTo(x1, y1 - rr); g.quadraticCurveTo(x1, y1, x1 - rr, y1); g.lineTo(x0 + rr, y1); g.quadraticCurveTo(x0, y0 + 0, x0, y1 - rr); g.lineTo(x0, y0 + rr); g.quadraticCurveTo(x0, y0, x0 + rr, y0); g.fill(); }
+      g.fillStyle = '#14161a'; pane(34, 50, w - 34, 140, 14); pane(40, 232, w - 40, 300, 10); /* the back windows of both decks */
+      g.fillStyle = '#0c0d10'; pane(36, 160, 100, 196, 5); g.fillStyle = '#ffb030'; g.fillRect(46, 168, 30, 20); /* the number again */
+      g.fillStyle = '#7c1012'; g.fillRect(40, 316, w - 80, 78); g.fillStyle = '#4a0a0c'; for (var q = 0; q < 7; q++) g.fillRect(52, 324 + q * 10, w - 104, 4); /* the engine cover and its slats */
+      g.fillStyle = '#1a1c20'; pane(14, 300, 36, 396, 6); pane(w - 36, 300, w - 14, 396, 6); g.fillStyle = '#e8d870'; g.fillRect(104, 398, 48, 12);
+    }));
+    var traffic = [], tyre = basic({ color: 0x0a0a0b }), wheelG = new THREE.CylinderGeometry(1, 1, 1, 14); wheelG.rotateZ(Math.PI / 2);
+    function wheel(rad, wd, x, z, g) { var m = new THREE.Mesh(wheelG, tyre); m.scale.set(wd, rad, rad); m.position.set(x, rad, z); g.add(m); }
     function vehicle(bus, lane, dir, z) {
-      var g = new THREE.Group(), red = basic({ color: 0x74100f });
-      if (bus) { box(2.55, 4.3, 11, [basic({ map: busSide }), basic({ map: busSide }), basic({ color: 0x7a1012 }), basic({ color: 0x111111 }), red, red], 0, 2.35, 0, g); box(2.2, 1.1, 0.06, basic({ color: 0x1a1c20 }), 0, 3.3, 5.52, g); box(2.2, 0.9, 0.06, basic({ color: 0x1a1c20 }), 0, 1.6, 5.52, g); box(1.6, 0.36, 0.06, basic({ color: 0xffb030 }), 0, 3.95, -5.52, g); box(2.2, 1.5, 0.06, basic({ color: 0x1a1c20 }), 0, 1.7, -5.52, g); }
-      else { box(1.8, 1.5, 4.4, basic({ color: 0x0b0b0d }), 0, 0.95, 0, g); box(1.6, 0.5, 2.4, basic({ color: 0x15171c }), 0, 1.8, 0.2, g); box(0.5, 0.16, 0.16, basic({ color: 0xffb030 }), 0, 2.12, -1.0, g); }
+      var g = new THREE.Group();
+      if (bus) {
+        rbox(2.55, 4.15, 11, 0.42, [basic({ map: busSide }), basic({ map: busSide }), basic({ color: 0x7a1012 }), basic({ color: 0x111111 }), basic({ map: busBack }), basic({ map: busFront })], 0, 2.4, 0, g, 0.14);
+        [-3.7, 3.1, 4.0].forEach(function (wz) { wheel(0.5, 0.3, -1.1, wz, g); wheel(0.5, 0.3, 1.1, wz, g); });
+      } else {
+        rbox(1.8, 1.25, 4.4, 0.3, basic({ color: 0x0b0b0d }), 0, 0.98, 0, g, 0.12); rbox(1.62, 0.72, 2.5, 0.26, basic({ color: 0x15171c }), 0, 1.7, 0.25, g, 0.05);
+        box(0.5, 0.16, 0.16, basic({ color: 0xffb030 }), 0, 2.12, -0.8, g); [-1.45, 1.4].forEach(function (wz) { wheel(0.34, 0.22, -0.8, wz, g); wheel(0.34, 0.22, 0.8, wz, g); });
+      }
       var half = bus ? 5.5 : 2.2, hy = bus ? 0.9 : 0.75;
       glow(-0.75, hy, -half - 0.05, 1.7, 0xfff6d8, 1, g); glow(0.75, hy, -half - 0.05, 1.7, 0xfff6d8, 1, g); glow(-0.75, hy + 0.1, half + 0.05, 1.4, 0xff2010, 1, g); glow(0.75, hy + 0.1, half + 0.05, 1.4, 0xff2010, 1, g);
       g.rotation.y = dir < 0 ? 0 : Math.PI; scene.add(g); traffic.push({ g: g, x: lane, dir: dir, z: z, v: (bus ? 4.2 : 6) + rnd() * 2.5 });

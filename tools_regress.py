@@ -7575,6 +7575,23 @@ def waterloo_2026_line(r):
     r.expect(r.page.evaluate("() => window.__walk.state().id") == "strand", "the line only went because the street was left")
 
 
+@check("strand-bus-rounded", "2026-12-06 (Sam, of the bus on the Strand in the walk to Waterloo: \"that's really blocky and bad, can we round the edhges?\"): every bus body on the Strand is a rounded form, with no point left out at a square corner, its front and back painted, and it stands on wheels.")
+def strand_bus_rounded(r):
+    r.page.goto("http://127.0.0.1:%d/waterloo-walk.html?stage=strand&mute=1&t=%d" % (r.port, int(time.time())), timeout=90000)
+    r.wait_for("() => !!window.__walk && window.__walk.state().id === 'strand'", 60000, "the walk's Strand stage")
+    r.page.wait_for_timeout(1500)
+    b = r.page.evaluate("""() => { var out = []; window.__walk.scene().traverse(function (o) { var q = o.isMesh && o.geometry && o.geometry.parameters; if (!q || o.geometry.type !== 'BoxGeometry' || !Array.isArray(o.material) || Math.abs(q.width - 2.55) > 0.01 || Math.abs(q.depth - 11) > 0.01) return;
+      var P = o.geometry.attributes.position, sharp = 0; for (var i = 0; i < P.count; i++) if (Math.abs(P.getX(i)) > 1.2 && Math.abs(P.getZ(i)) > 5.4) sharp++;
+      var kids = o.parent.children.filter(function (c) { return c.isMesh && c.geometry.type === 'CylinderGeometry'; }).length;
+      out.push({ points: P.count, sharp: sharp, ends: Array.isArray(o.material) && !!o.material[4].map && !!o.material[5].map, wheels: kids }); }); return out; }""")
+    r.info = "buses %r" % b
+    r.expect(len(b) >= 4, "found %d bus bodies on the Strand, expected four" % len(b))
+    for x in b:
+        r.expect(x["points"] > 200 and x["sharp"] == 0, "a bus body still has square corners (%r)" % x)
+        r.expect(x["ends"] and x["wheels"] >= 4, "a bus has no painted front and back, or no wheels (%r)" % x)
+    r.page.screenshot(path=os.path.join(SHOTS, "strand-bus.png"))
+
+
 @check("alba-way-on-in-the-window", "2026-12-02 (Sam, after the climb to the roof: \"when you reach the view at the top of the building it gets stuck and there no way on\"): on both Albas, at laptop window sizes down to 700 px tall, the pane of words and its link (Traveller, wake! or Traveller, sleep!) are wholly inside the window and the link is on top.")
 def alba_way_on_in_the_window(r):
     J = "() => { var p = document.querySelector('tw-story > tw-passage:not(.dss-ghost)'), pane = p && p.querySelector('.ending-pane'); if (!pane) return null; var q = pane.getBoundingClientRect(); var l = [].filter.call(p.querySelectorAll('.ending-pane tw-link'), function (l) { return l.getBoundingClientRect().width > 0; })[0]; if (!l) return { pane: [q.top, q.bottom], link: null, h: innerHeight }; var b = l.getBoundingClientRect(), e = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return { h: innerHeight, pane: [Math.round(q.top), Math.round(q.bottom)], link: [Math.round(b.top), Math.round(b.bottom)], text: l.textContent.trim(), top: !!e && (e === l || l.contains(e) || e.contains(l) && e.closest('.ending-pane') === pane), by: e ? (e.tagName + '.' + (e.className && e.className.baseVal === undefined ? e.className : '') + '#' + e.id + ' in ' + ((e.closest('[class]') || {}).className || '')).slice(0, 160) : 'nothing', zoom: pane.style.zoom || '1', fs: parseFloat(getComputedStyle(l).fontSize) * (parseFloat(pane.style.zoom) || 1) }; }"

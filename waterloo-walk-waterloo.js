@@ -873,7 +873,7 @@ window.WW_buildWaterloo = function (kit) {
     tired = LAMPS.reduce(function (a, b) { return Math.hypot(b.x - 0.44, b.z + 3.0) < Math.hypot(a.x - 0.44, a.z + 3.0) ? b : a; });
     var AMB = [0x6c7880, 0x2c3038, 0.22, 0.08];
     EXTRA.forEach(function (e) { LAMPS.push(e); }); var myFX = FX; untone(scene);
-    return { lamps: LAMPS, amb: AMB, grade: 'saturate(1.08) sepia(.06) contrast(1.1) brightness(.95)' /* 2026-11-27 (Sam: "Put some colour back"): colder light, but the colours hold */, scene: scene, ride: true, length: 34, fov: 68, near: 0.05, far: 900, bloom: [0.4, 0.55, 0.82], nearDist: 4, yawMax: 2.2, portal: null,
+    return { lamps: LAMPS, amb: AMB, grade: 'saturate(1.08) sepia(.06) contrast(1.1) brightness(.95)' /* 2026-11-27 (Sam: "Put some colour back"): colder light, but the colours hold */, scene: scene, ride: true, length: 34, moveAt: 4 /* the second the train starts to move (update's s < 4) */, fov: 68, near: 0.05, far: 900, bloom: [0.4, 0.55, 0.82], nearDist: 4, yawMax: 2.2, portal: null,
       pose: function () { return { x: SEAT_X - 0.06, y: EYE, z: -0.04, yaw: -0.5 }; },
       reset: function () { gone = 0; v = 0; },
       update: function (dt, t, s) {

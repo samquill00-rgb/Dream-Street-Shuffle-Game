@@ -7309,7 +7309,7 @@ def sanctum_train_wants_the_poem(r):
     r.info = "two lines held: Go now to the Fetch, Follow him to Centre Point, no Escape there"
 
 
-@check("train-music-from-boarding", "2026-12-06 (Sam: \"I just wrote music for the last train out of waterloo ... I want it to kick in when you get on the train\"; \"It should fade out then bring in the final music\"): his train music starts as the train stage begins, not before; the final piano is held back while it plays, on the walk and on the page after the train; when it has faded the piano comes in")
+@check("train-music-from-boarding", "2026-12-06 (Sam: \"I just wrote music for the last train out of waterloo ... I want it to kick in when you get on the train\"; \"It should fade out then bring in the final music\"): his train music starts as the train pulls out (\"Delay the start of the music by a few seconds so it begins when the train moves\"), not before; it is the Burial-treated file (\"can yuo do a 'burial' pass tot hat music too\"); the final piano is held back while it plays, on the walk and on the page after the train; when it has faded the piano comes in")
 def train_music_from_boarding(r):
     PIANO = "() => !!(window.dssAudio && window.dssAudio.bedPlaying && window.dssAudio.bedPlaying('piano-eoin'))"
     STATE = "() => window.dssAudio.trainMusicState()"
@@ -7331,7 +7331,10 @@ def train_music_from_boarding(r):
     r.page.wait_for_timeout(3000)
     r.expect(not r.js("() => !!window.dssLastTrainMusic") and not r.js(STATE)["hold"], "the train's music started in the alley, before the train")
     fr.evaluate("() => { window.__walk.choices.cans = true; window.__walk.enter(8); }")
-    r.wait_for("() => !!window.dssLastTrainMusic", 5000, "the train's music on boarding")
+    r.page.wait_for_timeout(2000)   # 2026-12-06 (Sam: "Delay the start of the music by a few seconds so it begins when the train moves"): the train sits for four seconds
+    r.expect(not r.js("() => !!window.dssLastTrainMusic"), "the train's music started while the train still stood at the platform")
+    r.wait_for("() => !!window.dssLastTrainMusic", 6000, "the train's music as the train pulls out")
+    r.expect(fr.evaluate("() => window.__walk.state().s") >= 3.9, "the music started %.1f s into the ride, before the train moves at 4" % fr.evaluate("() => window.__walk.state().s"))
     r.page.wait_for_timeout(1500)
     st = r.js(STATE)
     r.expect(st["hold"] and st["playing"], "boarding did not start the train's music (%s)" % st)
@@ -7347,7 +7350,8 @@ def train_music_from_boarding(r):
     r.wait_for(PIANO, 6000, "the final piano after the train's music has faded")
     st = r.js(STATE)
     r.expect(not st["hold"] and not st["playing"], "the train's music still holds after its fade (%s)" % st)
-    r.info = "silent in the alley; on from boarding; piano held on the Alba page until the fade, then in"
+    r.expect("train-out-of-waterloo-burial.mp3" in r.js("() => document.documentElement.innerHTML.match(/train-out-of-waterloo[^\"']*\\.mp3/g).join(' ')"), "the build does not link the Burial-treated train music")
+    r.info = "silent in the alley and at the platform; on as the train pulls out; piano held on the Alba page until the fade, then in"
 
 
 @check("no-escape-on-a-failed-night", "2026-12-04 (Sam, reversing 'offered for every exit' for a night that fails: \"The train should not be able to end a failed night, it's the escape\"): at the foot of Centre Point a night that does not pass the white ending's test (here the poem whole, one flower) is offered CLIMB THE TOWER alone, centred, whole in the window and on top; there is no ESCAPE button and no hidden Escape link. This retires escape-past-the-slip, whose road no longer exists.")

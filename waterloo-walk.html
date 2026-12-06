@@ -37,6 +37,11 @@
   #walk, #hint, #ask, #end, #fault { z-index: 8; }
   /* 2026-12-04 (Sam: "the 'climb' button stays in the tower ... you should just be able to walk forward", "also true of escape"): with keys to hand the button is not drawn; it stays on a touch screen, where it is the only way to move */
   html:not(.touch) #walk { display: none !important; }
+  /* 2026-12-06 (Sam: "There is no explanation for the time travel, I think I should write something"; his words: "2026: SAME AS IT EVER WAS"; where: "Start of the walk, after you leave the alley"):
+     his line stands over the first street as you come out of the alley, and goes as you walk on */
+  #when { position: fixed; left: 50%; top: 30%; transform: translate(-50%, -50%); width: max-content; max-width: 88vw; text-align: center; font-size: clamp(19px, 3vw, 40px); line-height: 1.35; letter-spacing: .22em;
+          color: #efe6d0; text-shadow: 0 2px 14px rgba(0, 0, 0, .9), 0 0 3px #000; opacity: 0; transition: opacity 2.4s ease; pointer-events: none; z-index: 8; }
+  #when.show { opacity: 1; }
   #osm { position: fixed; right: 8px; bottom: 6px; font: 10px/1 Helvetica, Arial, sans-serif; color: rgba(233, 223, 200, .4); pointer-events: none; }
 </style>
 </head>
@@ -47,6 +52,7 @@
 <div id="hint">Hold W to walk: press it twice and hold to stride, S to stroll. A and D move you across. Drag to look around.</div>
 <button id="walk" type="button">Walk</button>
 <div id="fault"></div>
+<div id="when">2026: SAME AS IT EVER WAS</div>
 <div id="ask"><p></p><span></span></div>
 <div id="end"><div>The train has gone.</div></div>
 <div id="osm">Map data &copy; OpenStreetMap contributors</div>
@@ -61,7 +67,7 @@
 <script>
 /* The page and its stage files must be one matched set: a new page with an older cached stage file fails at load and leaves the
    screen black. On a local server every load fetches them afresh; anywhere else they carry the page's version. */
-var WW_VERSION = '77';
+var WW_VERSION = '78';
 (function () {
   var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === 'file:', q = '?v=' + WW_VERSION + (local ? '-' + Date.now() : '');
   ['waterloo-walk-data.js', 'waterloo-walk-alley.js', 'waterloo-walk-chx.js', 'waterloo-walk-waterloo.js'].forEach(function (f) { document.write('<script src="' + f + q + '"><\/script>'); });
@@ -877,7 +883,9 @@ window.addEventListener('error', function (e) { WW_fail((e.message || 'a script 
   window.addEventListener('pagehide', function () { stopped = true; SEQ.forEach(function (e) { release(e.st.scene); }); try { composer.renderTarget1.dispose(); composer.renderTarget2.dispose(); renderer.dispose(); renderer.forceContextLoss(); } catch (e) {} });
   window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
   var stopped = false;
+  var whenEl = document.getElementById('when'), whenAt = -1, whenDone = false;
   function enter(i) {
+    if (SEQ[i].id === 'strand' && !whenDone && whenAt < 0) whenAt = performance.now();
     if (cur && SEQ[i].st !== cur.st) release(cur.st.scene);
     if (asking) { asking = null; askEl.classList.remove('show'); btn.style.visibility = ''; } /* a question does not follow you into another stage */
     idx = i; cur = SEQ[i]; S0 = cur.from; S1 = cur.to; st.s = S0; st.lat = 0; st.yaw = 0; st.pitch = 0;
@@ -944,6 +952,7 @@ window.addEventListener('error', function (e) { WW_fail((e.message || 'a script 
     var pace = (keys.shift || run || st.btnRun) ? 1.6 : (keys.s || keys.arrowdown) ? 0.5 : st.btn ? (st.btnPace || 1) : 1; /* stride, stroll, or the button's slide */
     st.speed += ((want ? BASE * pace : 0) - st.speed) * Math.min(1, dt * 4);
     if (st.speed > 0.05 && !hint.classList.contains('gone')) hint.classList.add('gone');
+    if (whenAt >= 0 && !whenDone) { var wt = (performance.now() - whenAt) / 1000; if (cur.id !== 'strand' || (wt > 8 && st.s - S0 > 9)) { whenEl.classList.remove('show'); whenDone = true; } else if (wt > 1.2) whenEl.classList.add('show'); } /* up for eight seconds at least, and until you are nine metres down the street */
     if (cur.st.ride) { st.speed = 0; st.s += dt; /* a ride runs on the clock */
       /* 2026-12-06 (Sam: "Delay the start of the music by a few seconds so it begins when the train moves"): the train sits for moveAt seconds, then pulls out; the game starts the train's music on this */
       if (!st.moved && st.s - S0 >= (cur.st.moveAt || 0)) { st.moved = true; window.dispatchEvent(new CustomEvent('dss:walk-ride')); } }
@@ -998,7 +1007,7 @@ window.addEventListener('error', function (e) { WW_fail((e.message || 'a script 
     state: function () { return { stage: idx, id: cur.id, blur: canvas.style.filter, lat: st.lat, limits: cur.st.lat ? cur.st.lat(st.s) : [0, 0], s: st.s, from: S0, to: S1, done: st.done, speed: st.speed, yaw: st.yaw, pitch: st.pitch }; },
     scene: function () { return cur.st.scene; }, THREE: THREE,
     goto: function (f) { st.s = S0 + (S1 - S0) * f; }, enter: enter, look: function (yaw, pitch) { st.yaw = yaw; st.pitch = pitch || 0; },
-    auto: function (on) { auto = !!on; }, choices: choices, answer: answer, sound: function () { var o = { on: soundOn, clip: soundClip }; Object.keys(players).forEach(function (k) { o[k] = { t: +players[k].currentTime.toFixed(1), vol: +players[k].volume.toFixed(2), paused: players[k].paused }; }); return o; }, asking: function () { return asking && asking.id; }, cam: camera, renderer: renderer
+    auto: function (on) { auto = !!on; }, choices: choices, answer: answer, when: function () { return { text: whenEl.textContent, shown: whenEl.classList.contains('show'), done: whenDone, opacity: +getComputedStyle(whenEl).opacity }; }, sound: function () { var o = { on: soundOn, clip: soundClip }; Object.keys(players).forEach(function (k) { o[k] = { t: +players[k].currentTime.toFixed(1), vol: +players[k].volume.toFixed(2), paused: players[k].paused }; }); return o; }, asking: function () { return asking && asking.id; }, cam: camera, renderer: renderer
   };
 })();
 </script>

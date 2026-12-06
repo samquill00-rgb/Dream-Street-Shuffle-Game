@@ -7555,6 +7555,26 @@ def waterloo_platform_has_its_sound(r):
     r.expect(b["id"] == "train" and b["clip"] is None and b["w"] and (b["w"]["paused"] or b["w"]["vol"] < 0.05), "on the train the station recording is still playing (%r)" % b)
 
 
+@check("waterloo-2026-line", "2026-12-06 (Sam: \"There is no explanation for the time travel, I think I should write something\"; \"2026: SAME AS IT EVER WAS\"; \"Start of the walk, after you leave the alley\"): his line is not up in the alley, stands whole and inside the window over the first street (laptop and upright phone), and goes once you have walked on.")
+def waterloo_2026_line(r):
+    r.page.goto("http://127.0.0.1:%d/waterloo-walk.html?mute=1&t=%d" % (r.port, int(time.time())), timeout=90000)
+    r.wait_for("() => !!window.__walk && window.__walk.state().id === 'alley'", 60000, "the walk's alley")
+    r.page.wait_for_timeout(3500); a = r.page.evaluate("() => window.__walk.when()")
+    r.expect(a["text"] == "2026: SAME AS IT EVER WAS", "the line's words are %r" % a["text"])
+    r.expect(not a["shown"] and a["opacity"] < 0.05, "the line is up in the alley, before you have left it (%r)" % a)
+    r.page.evaluate("() => window.__walk.enter(1)")
+    r.wait_for("() => window.__walk.when().opacity > 0.95", 12000, "the line over the first street")
+    BOX = "() => { var q = document.getElementById('when').getBoundingClientRect(); return { l: q.left, r: q.right, t: q.top, b: q.bottom, w: innerWidth, h: innerHeight }; }"
+    for w, h in ((1440, 900), (1536, 730), (390, 780)):
+        r.page.set_viewport_size({"width": w, "height": h}); r.page.wait_for_timeout(400); q = r.page.evaluate(BOX)
+        r.expect(q["l"] >= 4 and q["r"] <= q["w"] - 4 and q["t"] >= 4 and q["b"] <= q["h"] * 0.6, "at %dx%d the line is cut off or sits low (%r)" % (w, h, q))
+    r.page.set_viewport_size({"width": 1440, "height": 900})
+    r.page.screenshot(path=os.path.join(SHOTS, "waterloo-2026-line.png"))
+    r.page.evaluate("() => window.__walk.auto(true)")
+    r.wait_for("() => { var w = window.__walk.when(); return w.done && w.opacity < 0.05; }", 30000, "the line to go once you have walked on")
+    r.expect(r.page.evaluate("() => window.__walk.state().id") == "strand", "the line only went because the street was left")
+
+
 @check("alba-way-on-in-the-window", "2026-12-02 (Sam, after the climb to the roof: \"when you reach the view at the top of the building it gets stuck and there no way on\"): on both Albas, at laptop window sizes down to 700 px tall, the pane of words and its link (Traveller, wake! or Traveller, sleep!) are wholly inside the window and the link is on top.")
 def alba_way_on_in_the_window(r):
     J = "() => { var p = document.querySelector('tw-story > tw-passage:not(.dss-ghost)'), pane = p && p.querySelector('.ending-pane'); if (!pane) return null; var q = pane.getBoundingClientRect(); var l = [].filter.call(p.querySelectorAll('.ending-pane tw-link'), function (l) { return l.getBoundingClientRect().width > 0; })[0]; if (!l) return { pane: [q.top, q.bottom], link: null, h: innerHeight }; var b = l.getBoundingClientRect(), e = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return { h: innerHeight, pane: [Math.round(q.top), Math.round(q.bottom)], link: [Math.round(b.top), Math.round(b.bottom)], text: l.textContent.trim(), top: !!e && (e === l || l.contains(e) || e.contains(l) && e.closest('.ending-pane') === pane), by: e ? (e.tagName + '.' + (e.className && e.className.baseVal === undefined ? e.className : '') + '#' + e.id + ' in ' + ((e.closest('[class]') || {}).className || '')).slice(0, 160) : 'nothing', zoom: pane.style.zoom || '1', fs: parseFloat(getComputedStyle(l).fontSize) * (parseFloat(pane.style.zoom) || 1) }; }"

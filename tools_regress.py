@@ -7248,6 +7248,9 @@ def train_road_has_its_own_line(r):
     r.expect(fr is not None and fr.evaluate("() => !!window.__eng && window.__eng.state().drawn > 5"), "the view from the train did not draw")
     st = fr.evaluate("() => ({ s: window.__eng.state(), fault: window.__engFault || '' })")
     r.expect(st["s"].get("cans") is True, "the cans bought at Charing Cross are not on the carriage table")
+    # 2026-12-06 (Sam: "work ... on the train window image to make ti match the reality of the others"): the walk's film layer and grade lie on the window's picture
+    film = fr.evaluate("() => { var v = document.getElementById('film-v'), g = document.getElementById('film-g'), c = document.getElementById('view'); return { v: !!v && getComputedStyle(v).display !== 'none', g: !!g && getComputedStyle(g).display !== 'none' && /feTurbulence/.test(getComputedStyle(g).backgroundImage), f: getComputedStyle(c).filter }; }")
+    r.expect(film["v"] and film["g"] and "saturate" in film["f"] and "contrast" in film["f"], "the train window has lost its film layer or its grade (%r)" % film)
     # 2026-12-05 (Sam: "animate the crow"; "crows"): the crows fly while the view is held; one wing's place is read twice
     WING = "() => { var w = null; window.__eng.scene().traverse(function (o) { if (!w && o.isInstancedMesh && o.geometry.attributes.position.count === 6 && o.geometry.index && o.geometry.index.count === 12) w = o; }); if (!w) return null; return Array.prototype.slice.call(w.instanceMatrix.array, 0, 16).map(function (v) { return Math.round(v * 1000); }).join(','); }"
     w1 = fr.evaluate(WING); r.page.wait_for_timeout(700); w2 = fr.evaluate(WING)

@@ -7267,6 +7267,9 @@ def train_road_has_its_own_line(r):
     r.page.wait_for_timeout(4000)
     st2 = fr.evaluate("() => window.__eng.state()")
     r.expect((not st2["held"]) and st2["dist"] > 1, "Traveller, wake! did not let the train go (%r)" % st2)
+    # 2026-12-07 (Sam: "the train changes difections, the window should always be movibng in the same way"): the country passes left to right, as on the ride out of Waterloo
+    x0 = fr.evaluate("() => window.__eng.worldX()"); r.page.wait_for_timeout(400); x1 = fr.evaluate("() => window.__eng.worldX()")
+    r.expect(0 < x1 - x0 < 60, "the country passes the window from right to left, against the ride out of Waterloo (the world moved %.1f m in 0.4 s)" % (x1 - x0))
     r.page.screenshot(path=os.path.join(SHOTS, "train-road-alba-going.png"))
     r.expect("St. Giles" not in t, "after the train the Alba still speaks from the roof")
     # 2026-12-04 (Sam: "the sanctum again shouldn't have a failed night"): this start does not hold the whole poem, and the train still ends on the white road
@@ -7344,10 +7347,13 @@ def train_music_from_boarding(r):
     st = r.js(STATE)
     r.expect(st["playing"], "the train's music stopped at the page after the train (%s)" % st)
     r.expect(not r.js(PIANO), "the final piano came in over the train's music")
-    r.js("() => window.dssAudio.trainMusic(false, 1)")
-    r.page.wait_for_timeout(600)
+    # 2026-12-07 (Sam: "it should always fade wheven yoy click onto the final screen"): the wake press fades it over 4 s, then the piano
+    r.js("() => window.dssAlbaWake()")
+    r.page.wait_for_timeout(1500)
+    st = r.js(STATE)
+    r.expect(st["hold"] and not st["playing"], "Traveller, wake! did not start the train music's fade (%s)" % st)
     r.expect(not r.js(PIANO), "the piano came in before the train's music had faded")
-    r.wait_for(PIANO, 6000, "the final piano after the train's music has faded")
+    r.wait_for(PIANO, 8000, "the final piano after the train's music has faded")
     st = r.js(STATE)
     r.expect(not st["hold"] and not st["playing"], "the train's music still holds after its fade (%s)" % st)
     r.expect("train-out-of-waterloo-burial.mp3" in r.js("() => document.documentElement.innerHTML.match(/train-out-of-waterloo[^\"']*\\.mp3/g).join(' ')"), "the build does not link the Burial-treated train music")

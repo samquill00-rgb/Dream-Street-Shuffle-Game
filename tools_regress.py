@@ -7718,5 +7718,213 @@ def alba_way_on_in_the_window(r):
     finally:
         r.page.set_viewport_size({"width": 1440, "height": 900})
 
+
+# ---------------------------------------------------------------- 2026-12-08: Sam's 27 playtest notes
+N1208 = "2026-12-08 playtest note %s (Sam: \"%s\"): %s"
+
+
+@check("n1208-title-petals", N1208 % (1, "Make the falling pettals a little more transparent", "each title petal is drawn at 0.7 of its old strength"))
+def n1208_title_petals(r):
+    if SWAPS: scratch_passage(r, "T-nothing", "")
+    r.go("Title", wait=5000)
+    op = r.js("() => [].map.call(document.querySelectorAll('.dst-drip svg'), function (e) { return +getComputedStyle(e).opacity; })")
+    r.expect(len(op) >= 6 and all(abs(v - 0.7) < 0.01 for v in op), "the title's petals are not at 0.7 (%r)" % op)
+
+
+@check("n1208-red-light", N1208 % (4, "The red 'coloured light' needs to be more obvious", "the French's red light is a pure bright red, larger and stronger than its neighbours"))
+def n1208_red_light(r):
+    if SWAPS: scratch_passage(r, "T-nothing", "")
+    r.go("The French", wait=1500); r.room_ready("fi"); r.page.wait_for_timeout(2500)
+    best = {}
+    for _ in range(45): # the lights breathe on a 12.5 s cycle, each out of step with the others: watch a whole one
+        for g in (r.js("() => window.__dssRooms.fi.glows ? window.__dssRooms.fi.glows() : []") or []):
+            if g["on"]: best[g["name"]] = max(best.get(g["name"], (0, 0, "", False)), (g["op"], g["size"], g["col"], g["red"]))
+        r.page.wait_for_timeout(350)
+    red = [v for v in best.values() if v[3]]; rest = [v for v in best.values() if not v[3]]
+    r.info = "red %r; others %r" % (red, rest[:3])
+    r.expect(len(red) == 1 and rest, "the French has no single red light among its lights (%s)" % r.info)
+    r.expect(red[0][2][:2] == "ff" and int(red[0][2][2:4], 16) < 0x48 and int(red[0][2][4:], 16) < 0x48, "the red light is not the pure red (%s)" % red[0][2])
+    r.expect(red[0][1] >= 1.3 * max(v[1] for v in rest), "the red light is no larger than the others (%s)" % r.info)
+    r.expect(red[0][0] >= 0.75 and red[0][0] >= max(v[0] for v in rest), "the red light is no stronger than the others (%s)" % r.info)
+
+
+@check("n1208-case-books", N1208 % (6, "Make the book is the cabnet look more real, less blocky", "the four books in O'Flatterly's glass case are modelled books, not boxes"))
+def n1208_case_books(r):
+    if SWAPS: scratch_passage(r, "T-nothing", "")
+    r.go("O'Flatterly's shop", wait=1500); r.room_ready("oi")
+    r.wait_for("() => { var n = 0; window.__dssRooms.oi.scene.traverse(function (o) { if (o.userData && o.userData.dss === 'case-book' && o.geometry.type !== 'BoxGeometry') n++; }); return n === 4; }", 20000, "four modelled books in the glass case")
+
+
+@check("n1208-carthage-verse", N1208 % (7, "The lines in the qquotaton re unevenly spaced. Fix", "Scipio's two lines on the Carthage shore are one break apart, the credit under them"))
+def n1208_carthage_verse(r):
+    if SWAPS: scratch_passage(r, "T-nothing", "")
+    r.go("Carthage shore", wait=7000); r.clear_lore(); r.clear_slips()
+    v = r.js("() => { var e = [].filter.call(document.querySelectorAll('.verse'), function (x) { return !x.closest('.dss-ghost') && x.getClientRects().length; })[0]; return e ? [e.querySelectorAll('br').length, e.textContent.indexOf('Ilium shall perish') >= 0] : null; }")
+    r.expect(v and v[1], "no verse of Scipio's on the Carthage shore (%r)" % v)
+    r.expect(v[0] == 1, "Scipio's verse has %d line breaks, not the one between its two lines" % v[0])
+
+
+@check("n1208-source", N1208 % ("8, 10, 19", "Get rid if the comma after 'Trelawny / The doors are weird ... make them more normal like doors / two chippy optons showing", "no comma after Trelawny; the map's door is drawn tall with a fanlight, panels and a knob (looked at by eye, the check holds only the drawing code); the Flagging box's lines name their doors"))
+def n1208_source(r):
+    import html as _h
+    t = n25_built()
+    for a, b in SWAPS: t = t.replace(a, b)
+    u = _h.unescape(t)
+    r.expect("so as to become, Trelawny salvaging what he thought" in u and "Trelawny, salvaging" not in u, "note 8: the comma after Trelawny is back")
+    r.expect("x.fillRect(4, 4, 8, 12);" in u and "x.fillRect(6, 9, 4, 2); x.fillRect(6, 13, 4, 2);" in u and "x.fillRect(3, 8, 10, 8);" not in u, "note 10: the map's doors are the squat frames again")
+    r.expect('<span class="book-pitch-k" hidden>chippy</span>(link: "The chippy.")' in u and '<span class="book-pitch-k" hidden>doorway</span>(link: "A doorway.")' in u, "note 19: the Flagging box's lines do not name their doors, so the compass line doubles them")
+    r.expect(u.count('(display: "Rumour Text")') == 2 and u.count("‘Let me tell you something I’ve heard tonight.") == 1, "note 25: the rumour is not one copy read by the Ham's page and the Harp's alley")
+
+
+PANEL_1208 = """() => { var v = [].filter.call(document.querySelectorAll('tw-story > .dss-room-fixed, tw-story > .dss-threshold'), function (e) { return e.classList.contains('dss-room-veil-on'); })[0]; if (!v) return null; var pr = v.querySelector('.dss-room-prose'), s = v.querySelector(':scope > .dss-room-sheet') || pr, ve = pr.querySelector('.verse'), wrap = null; if (ve) { var c = ve.cloneNode(true); c.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;width:max-content;max-width:none;margin:0'; ve.parentNode.appendChild(c); wrap = [c.offsetWidth, ve.offsetWidth]; c.remove(); } return { w: Math.round(pr.getBoundingClientRect().width), zoom: +(s.style.zoom || 1), wrap: wrap, over: document.scrollingElement.scrollHeight - innerHeight }; }"""
+
+
+@check("n1208-panels-widen", N1208 % ("9 and 11", "This text is too small. Make it bigger ad n widen the window for laptop / why can't it be wide enough for the Yeats lines?", "INIS's speech on the third pillar is set wide and at 90% or more of full size on a laptop; no line of Yeats breaks at the Artists' table; neither page scrolls"))
+def n1208_panels_widen(r):
+    if SWAPS: scratch_passage(r, "T-nothing", "")
+    out = {}
+    for w, h in ((1440, 900), (1536, 730)):
+        r.page.set_viewport_size({"width": w, "height": h})
+        r.go("O'Flatterly's Third Pillar", wait=8000); r.clear_lore(); r.clear_slips(); r.page.wait_for_timeout(5000)
+        a = r.js(PANEL_1208); out["pillar %dx%d" % (w, h)] = a
+        r.expect(a and a["w"] >= 850 and a["zoom"] >= 0.9, "at %dx%d INIS's speech is narrow or shrunk (%r)" % (w, h, a))
+        r.expect(a["over"] <= 4, "at %dx%d the third pillar page scrolls %d px" % (w, h, a["over"]))
+        r.go("Talk to the Artists", wait=8000); r.clear_lore(); r.clear_slips(); r.page.wait_for_timeout(4000)
+        b = r.js(PANEL_1208); out["artists %dx%d" % (w, h)] = b
+        r.expect(b and b["wrap"] and b["wrap"][0] <= b["wrap"][1] + 1, "at %dx%d a line of Yeats breaks: the verse wants %r px and has %r" % ((w, h) + tuple(b["wrap"] if b and b["wrap"] else (0, 0))))
+        r.expect(b["over"] <= 4, "at %dx%d the Artists' page scrolls %d px" % (w, h, b["over"]))
+    r.page.set_viewport_size({"width": 1440, "height": 900})
+    r.info = "%r" % out
+
+
+@check("n1208-benito-typed", N1208 % ("12 and 13", "Add typewriter effect to this / Also add typewriter effect to this", "The Spanish Artist's paragraphs are typed with no panel; BENITO's story is typed in his speaker's panel"))
+def n1208_benito_typed(r):
+    if SWAPS: scratch_passage(r, "T-nothing", "")
+    r.go("The Spanish Artist", wait=1500)
+    r.wait_for("() => !!document.querySelector('.dss-speech-plain.vt-on')", 15000, "The Spanish Artist's words to start typing")
+    a = r.js("() => { var e = document.querySelector('.dss-speech-plain'), cs = getComputedStyle(e); return [e.querySelectorAll('.vt-c').length, cs.backgroundImage, cs.borderLeftWidth, getComputedStyle(e, '::before').content, e.textContent.indexOf('one-third-drunk') >= 0]; }")
+    r.expect(a[0] > 200 and a[4], "The Spanish Artist's words are not set letter by letter (%r)" % a)
+    r.expect(a[1] == "none" and a[2] == "0px" and a[3] == "none", "The Spanish Artist's narration wears a speaker's panel (%r)" % a)
+    r.go("Benito's Hour", wait=1500)
+    r.wait_for("() => !!document.querySelector('.dss-speech[data-speaker=\"BENITO\"].vt-on')", 15000, "BENITO's story to start typing")
+    b = r.js("() => { var e = document.querySelector('.dss-speech[data-speaker=\"BENITO\"]'); return [e.querySelectorAll('.vt-c').length, e.textContent.indexOf('It wants only to live.') >= 0]; }")
+    r.expect(b[0] > 500 and b[1], "BENITO's story is not typed whole (%r)" % b)
+
+
+@check("n1208-gate-numbers", N1208 % (14, "lable each new fnd with a bright number and all the others with a dimmer number", "the haunt circle numbers its twelve gates, the one just caught large and bright"))
+def n1208_gate_numbers(r):
+    if SWAPS: scratch_passage(r, "T-nothing", "")
+    r.go("The French", wait=6000); r.clear_lore(); r.clear_slips()
+    r.js("() => window.__dssGateFlashTest(2, ['The Sketch', 'The Debt'])"); r.page.wait_for_timeout(2200)
+    g = r.js("() => [].map.call(document.querySelectorAll('#dss-gate-flash .dgf-num'), function (e) { var cs = getComputedStyle(e); return [e.textContent, e.classList.contains('dgf-num-new'), parseFloat(cs.fontSize), cs.fill, +cs.opacity]; })")
+    r.info = "%r" % g
+    r.expect(len(g) == 12 and [x[0] for x in g] == [str(i) for i in range(1, 13)], "the circle does not number its twelve gates (%r)" % g)
+    new = [x for x in g if x[1]]; old = [x for x in g if not x[1]]
+    r.expect(len(new) == 1 and new[0][0] == "3", "the gate just caught (the third) is not the one marked new (%r)" % new)
+    r.expect(new[0][2] >= 1.5 * max(x[2] for x in old) and new[0][3] != old[0][3] and new[0][4] > 0.9, "the new gate's number is no larger or brighter than the rest (%r)" % g)
+
+
+@check("n1208-square-outside", N1208 % (22, "After the gane in the square you should end up o =n the street side fo the gate, not still in the square", "back from Soho Square the walker stands on the pavement outside the north gate"))
+def n1208_square_outside(r):
+    if SWAPS: scratch_passage(r, "T-nothing", "")
+    r.go("Dean Street", wait=3000)
+    r.js("() => { sessionStorage.setItem('dssMapLast', 'square'); }")
+    hub_ready(r)
+    at = r.js("() => { var s = window.dssSohoMap.state; return [s.c, s.r]; }")
+    r.expect(at == [35, 5], "back from the square the walker stands at %r, not outside the north gate at [35, 5]" % at)
+
+
+@check("n1208-mandala-press", N1208 % (17, "Clicking the madela should have the same affeft as clicking the link", "a click on the Cave's mandala attends to the petal, and another steps through"))
+def n1208_mandala_press(r):
+    if SWAPS: scratch_passage(r, "T-nothing", "")
+    r.go("The Cave", wait=7000); r.clear_lore(); r.clear_slips()
+    r.page.locator("tw-link:has-text('Say the mantra')").first.click(); r.page.wait_for_timeout(2500); r.clear_lore(); r.clear_slips()
+    r.expect(r.js("() => !!document.querySelector('.himalayan-mandala-wrap') && !document.querySelector('.revelation-box[data-alba=\"2\"]')"), "no mandala after the mantra, or the petal is already attended")
+    r.page.locator(".himalayan-mandala-wrap").first.click(); r.page.wait_for_timeout(1500)
+    r.expect(r.js("() => !!document.querySelector('.revelation-box[data-alba=\"2\"]')"), "a click on the mandala did not attend to the petal")
+    r.clear_lore(); r.clear_slips()
+    r.page.locator(".himalayan-mandala-wrap").first.click()
+    r.wait_for("() => ((document.getElementById('dss-pn') || {}).textContent || '').trim() === 'Himalayan Return'", 10000, "the mandala's second click to step through")
+
+
+@check("n1208-car-opens-him", N1208 % (18, "If you walk into the can this bit should open, ot just if you wal;k into the man", "stepping onto the car's tile on the map opens Bateman Street"))
+def n1208_car_opens_him(r):
+    if SWAPS: scratch_passage(r, "T-nothing", "")
+    page = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "preview.html"), encoding="utf-8").read()
+    m = re.search(r'id="joyride-man" href="Dream%20Street%20Shuffle\.html\?start=([^&"]+)', page)
+    r.go(m.group(1), wait=12000); r.clear_lore(); r.clear_slips()
+    r.wait_for("() => !!(window.dssSohoMap && window.dssSohoMap.state)", 10000, "the Soho map")
+    r.expect("A man by his car" in r.js("() => Array.from(document.querySelectorAll('tw-link')).map(l => l.textContent.trim())"), "the man by his car is not on Dean Street, so the check proves nothing")
+    st = r.js("() => { var d = window.dssSohoMap.doors.filter(function (x) { return x.id === 'joyride'; })[0], s = window.dssSohoMap.state, T = 16; s.c = d.c - 3; s.r = d.r - 1; s.px = s.c * T; s.py = s.r * T; s.moving = false; return [d.c, d.r, d.status || null]; }")
+    r.page.keyboard.down("ArrowRight"); r.page.wait_for_timeout(700); r.page.keyboard.up("ArrowRight")
+    r.wait_for("() => ((document.getElementById('dss-pn') || {}).textContent || '').trim() === 'Bateman Street'", 12000, "the car's tile to open Bateman Street (door at %r)" % st)
+
+
+@check("n1208-reclamation-still", N1208 % (20, "The screen still shakes here", "through thirty shots of the Reclamation the picture never moves on the page (it jumped 44 px each time the strip above it came or went)"))
+def n1208_reclamation_still(r):
+    if SWAPS: scratch_passage(r, "T-nothing", "")
+    r.go("The Reclamation", wait=9000); r.clear_lore(); r.clear_slips()
+    r.js("() => { var b = document.querySelector('#dss-rules-overlay .dss-rules-play'); if (b) b.click(); }"); r.page.wait_for_timeout(900)
+    r.js("() => { var b = document.getElementById('rc-begin'); if (b && b.offsetParent) b.click(); }"); r.page.wait_for_timeout(1500)
+    r.js("() => { window.__rcTop = []; window.__rcHud = {}; var cv = document.getElementById('rc-canvas'), hud = document.getElementById('rc-hud'), t0 = performance.now(); (function tick() { window.__rcTop.push(Math.round(cv.getBoundingClientRect().top * 2) / 2); window.__rcHud[hud.textContent ? 'said' : 'empty'] = 1; if (performance.now() - t0 < 24000) requestAnimationFrame(tick); })(); }")
+    box = r.js("() => { var q = document.getElementById('rc-canvas').getBoundingClientRect(); return [q.left, q.top, q.width, q.height]; }")
+    for i in range(30):
+        r.page.mouse.move(box[0] + box[2] * (0.3 + 0.4 * ((i * 37) % 10) / 10.0), box[1] + box[3] * (0.3 + 0.4 * ((i * 53) % 10) / 10.0), steps=3)
+        r.page.wait_for_timeout(250); r.page.mouse.down(); r.page.mouse.up(); r.page.wait_for_timeout(450)
+    tops = r.js("() => window.__rcTop"); hud = r.js("() => Object.keys(window.__rcHud)")
+    r.info = "%d frames, picture top from %s to %s, strip %s" % (len(tops), min(tops), max(tops), hud)
+    r.expect(len(tops) > 300 and "empty" in hud and "said" in hud, "the strip was not seen both empty and speaking, so the check proves nothing (%s)" % r.info)
+    r.expect(max(tops) - min(tops) <= 1, "the Reclamation's picture moves on the page: %s" % r.info)
+
+
+@check("n1208-drains-once-bual", N1208 % ("23 and 26", "Bual the beack cat should be there when you pop up oul odd the derains / You shoulf one enter through the drains the first time", "the first crash plays the drains and Bual sits in the gents after; a later one brings you to in the gents with no drains and no cat"))
+def n1208_drains_once_bual(r):
+    n25_walk(r, "T-d23", T25 + '(set: $drainsDone to false)(set: $crashedAfterDualRing to true)(set: $blackouts to 0)(set: $sobriety to 12)', "Coach and Horses lock", wait=1500)
+    r.wait_for("() => window.__dssComeToHeld === true", 25000, "the first crash's drain flight")
+    r.page.locator(".gents-cometo-go").click()
+    r.wait_for("() => !!document.getElementById('gt-wrap')", 25000, "the gents room after the drains")
+    r.wait_for("() => !!window._dssGentsBual", 8000, "Bual in the gents after the drains")
+    seen = r.js("() => { var reg = window._dssThreeRegistry, e = null; var pick = function (v) { if (v && v.camera && v.scene && v.scene.getObjectByName('bual')) e = v; }; if (reg instanceof Map) reg.forEach(pick); else for (var k in reg) pick(reg[k]); if (!e) return null; var p = new THREE.Vector3(0, 0.3, 0).applyMatrix4(e.scene.getObjectByName('bual').matrixWorld).project(e.camera); return [p.x, p.y, p.z]; }")
+    r.info = "Bual on screen at %r" % seen
+    r.expect(seen and abs(seen[0]) < 0.9 and abs(seen[1]) < 0.9 and seen[2] < 1, "Bual is not in view in the gents (%r)" % seen)
+    r.page.unroute("**/*")
+    n25_walk(r, "T-d26", T25 + '(set: $drainsDone to true)(set: $crashedAfterDualRing to true)(set: $blackouts to 0)(set: $sobriety to 12)', "Coach and Horses lock", wait=1500)
+    r.wait_for("() => !!document.getElementById('gt-wrap')", 25000, "the gents room on a later crash")
+    r.expect(r.js("() => !document.querySelector('.coach-plumbing-intro') && window.__dssComeToHeld !== true"), "a later crash plays the drains again")
+    r.expect(r.js("() => !window._dssGentsBual"), "Bual sits in the gents on a visit that did not come by the drains")
+
+
+@check("n1208-harp-rumour", N1208 % (25, "But this point I have forgotten about the rumour an need to e reminded. Alkso the options need tobe spaced out", "at the Harp's ask THE RUMOUR opens again whole, and the names stand apart"))
+def n1208_harp_rumour(r):
+    n25_walk(r, "T-h25", T25 + '(set: $hamRumour to true)(set: $shipSetup to true)(set: $metSalvu to true)(set: $crossed to "")', "Harp Alley Ask", wait=5000)
+    r.clear_lore(); r.clear_slips()
+    r.expect(r.js("() => !!document.querySelector('.rumour-again') && document.querySelector('.rumour-again').getClientRects().length > 0"), "no way to read the rumour again at the Harp's ask")
+    r.page.locator(".rumour-again").first.click(); r.page.wait_for_timeout(900)
+    txt = r.js("() => { var c = document.querySelector('#dss-lore-overlay .dss-rumour-card .dss-lore-body'); return c ? c.textContent : ''; }")
+    r.expect("ASHTON GRANGER" in txt and "QUIET FRANKIE" in txt and "like to see the morning" in txt, "the rumour's card at the Harp does not carry the Ham's words (%r)" % txt[:80])
+    r.page.locator("#dss-lore-overlay .dss-lore-x").click(); r.page.wait_for_timeout(600)
+    r.expect(r.js("() => !document.getElementById('dss-lore-overlay')"), "the rumour's card does not close")
+    gaps = r.js("() => { var l = [].filter.call(document.querySelectorAll('.dss-harp-opts tw-link'), function (e) { return e.getClientRects().length; }).map(function (e) { return e.getBoundingClientRect(); }), g = []; for (var i = 1; i < l.length; i++) g.push(Math.round(l[i].top - l[i - 1].bottom)); return g; }")
+    r.info = "gaps between the names: %r px" % gaps
+    r.expect(len(gaps) >= 2 and min(gaps) >= 12, "the names at the Harp's ask are not spaced out (%r)" % gaps)
+    r.expect(r.js("() => document.scrollingElement.scrollHeight - innerHeight") <= 4, "the Harp's ask scrolls with the names spaced out")
+
+
+@check("n1208-poem-means", N1208 % (27, "Mayeb simne exolanation of the ;the poem iz completer' means here", "under THE POEM IS COMPLETE a line says what the whole poem does, and LINE 3 still fits"))
+def n1208_poem_means(r):
+    out = {}
+    for w, h in ((1440, 900), (1536, 730)):
+        r.page.set_viewport_size({"width": w, "height": h})
+        n25_walk(r, "T-p27", T25 + '(set: $alba to (a: $alba1, $alba2))', "LINE 3", wait=4000)
+        r.page.locator("tw-link:has-text('Closer')").first.click(); r.page.wait_for_timeout(6000)
+        a = r.js("() => { var e = document.querySelector('.dss-poem-means'); if (!e) return null; var q = e.getBoundingClientRect(); return [e.textContent, Math.round(q.top), Math.round(q.bottom), innerHeight, document.scrollingElement.scrollHeight - innerHeight, +getComputedStyle(e).opacity]; }")
+        out["%dx%d" % (w, h)] = a
+        r.expect(a and "Centre Point" in a[0] and a[5] > 0.9, "no line under THE POEM IS COMPLETE at %dx%d (%r)" % (w, h, a))
+        r.expect(a[2] <= a[3] and a[4] <= 4, "at %dx%d the line is off the page or LINE 3 scrolls (%r)" % (w, h, a))
+        r.page.unroute("**/*")
+    r.page.set_viewport_size({"width": 1440, "height": 900})
+    r.info = "%r" % out
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv))

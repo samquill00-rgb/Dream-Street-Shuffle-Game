@@ -7639,6 +7639,8 @@ def waterloo_2026_line(r):
     r.wait_for("() => !!window.__walk && window.__walk.state().id === 'alley'", 60000, "the walk's alley")
     r.page.wait_for_timeout(3500); a = r.page.evaluate("() => window.__walk.when()")
     r.expect(a["text"] == "2026: SAME AS IT EVER WAS", "the line's words are %r" % a["text"])
+    fv = r.page.evaluate("() => getComputedStyle(document.getElementById('when')).fontVariantNumeric")
+    r.expect("oldstyle-nums" in fv, "2026-12-08 (Sam: 'old style'): the year no longer asks for old-style figures (%r)" % fv)
     r.expect(not a["shown"] and a["opacity"] < 0.05, "the line is up in the alley, before you have left it (%r)" % a)
     r.page.evaluate("() => window.__walk.enter(1)")
     r.wait_for("() => window.__walk.when().opacity > 0.95", 12000, "the line over the first street")

@@ -7926,5 +7926,86 @@ def n1208_poem_means(r):
     r.info = "%r" % out
 
 
+
+# ---------------------------------------------------------------- 2026-12-08 overnight hunt (Sam: "push beyong the regular checks and look for more broken things")
+@check("hunt-notebook-map-deaf", "2026-12-08 overnight hunt: with the NOTEBOOK open the arrow keys walked the figure about the Soho map behind it (and through a door, leaving the page dimmed with nothing to press); the map now takes no keys until the NOTEBOOK is shut")
+def hunt_notebook_map_deaf(r):
+    if SWAPS: scratch_passage(r, "T-nothing", "")
+    hub_ready(r)
+    at = "() => { var s = window.dssSohoMap.state; return [s.c, s.r]; }"
+    a0 = r.js(at)
+    r.page.locator("tw-link:has-text('NOTEBOOK')").first.click(); r.page.wait_for_timeout(1500)
+    r.expect(r.js("() => !!document.querySelector('tw-dialog')"), "the NOTEBOOK did not open")
+    for k in ("ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft", "w", "d"):
+        r.page.keyboard.down(k); r.page.wait_for_timeout(700); r.page.keyboard.up(k); r.page.wait_for_timeout(300)
+    a1 = r.js(at)
+    r.expect(a1 == a0, "the figure walked from %r to %r on the map while the NOTEBOOK was open" % (a0, a1))
+    r.page.keyboard.press("Escape"); r.page.wait_for_timeout(1500)
+    r.expect(not r.js("() => !!document.querySelector('tw-dialog')"), "Escape did not shut the NOTEBOOK")
+    moved = False
+    for k in ("ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft"):
+        r.page.keyboard.down(k); r.page.wait_for_timeout(700); r.page.keyboard.up(k); r.page.wait_for_timeout(300)
+        if r.js(at) != a0: moved = True; break
+    r.expect(moved, "with the NOTEBOOK shut the arrow keys no longer walk the figure")
+
+
+
+
+@check("hunt-doorway-line-returns", "2026-12-08 overnight hunt: in the doorway a press let go too soon took \"Hold to piss\" away for good, leaving a picture with no instruction and no way out; the line now comes back, and a full hold still finishes")
+def hunt_doorway_line_returns(r):
+    n25_walk(r, "T-dw", T25, "A Doorway on Dean Street", wait=5000)
+    ST = "() => { var o = document.getElementById('spew-popup-overlay'); return o ? o.innerText.replace(/\\n+/g, ' | ') : null; }"
+    r.wait_for("() => { var o = document.getElementById('spew-popup-overlay'); return !!o && o.innerText.indexOf('Hold to piss') >= 0 && !!o.querySelector('canvas'); }", 25000, "the doorway's popup with its line")
+    r.page.wait_for_timeout(1200)
+    box = r.js("() => { var q = document.querySelector('#spew-popup-overlay canvas').getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }")
+    r.page.mouse.move(box[0], box[1]); r.page.mouse.down(); r.page.wait_for_timeout(60)
+    r.expect("Hold to piss" not in (r.js(ST) or ""), "the line stays up while the press is held, so the check proves nothing")
+    r.page.mouse.up()
+    r.wait_for("() => { var o = document.getElementById('spew-popup-overlay'); return !!o && o.innerText.indexOf('Hold to piss') >= 0; }", 8000, "the doorway's line telling you to hold, back after a press let go too soon")
+    r.page.mouse.move(box[0], box[1]); r.page.mouse.down(); r.page.wait_for_timeout(9000); r.page.mouse.up()
+    r.wait_for("() => !document.getElementById('spew-popup-overlay')", 25000, "a full hold to finish and close the doorway's popup")
+
+
+
+@check("hunt-notebook-pauses-games", "2026-12-08 overnight hunt: the Reclamation, the Pyramid Run and the Climb ran on under an open NOTEBOOK; opening it now pauses the running game, and the game's own Resume starts it again")
+def hunt_notebook_pauses_games(r):
+    if SWAPS: scratch_passage(r, "T-nothing", "")
+    ST = "(id) => { var b = document.getElementById(id); return [b ? b.textContent.trim() : null, !!document.querySelector('tw-dialog')]; }"
+    out = {}
+    for n, bid in (("The Reclamation", "rc-pause"), ("Pyramid Run", "pr-pause"), ("The Climb", "hc-pause")):
+        r.go(n, wait=10000, extra="&dev=0"); r.clear_lore(); r.clear_slips()
+        r.js("() => { var b = document.querySelector('#dss-rules-overlay .dss-rules-play'); if (b) b.click(); }"); r.page.wait_for_timeout(1500)
+        r.js("() => { [].forEach.call(document.querySelectorAll('[id$=begin]'), function (b) { if (b.offsetParent) b.click(); }); }"); r.page.wait_for_timeout(2500)
+        a = r.js(ST, bid)
+        r.expect(a == ["Pause", False], "%s is not running with its Pause button up (%r), so the check proves nothing" % (n, a))
+        r.page.locator("tw-link:has-text('NOTEBOOK')").first.click(timeout=5000); r.page.wait_for_timeout(1500)
+        b = r.js(ST, bid); out[n] = b
+        r.expect(b[1], "the NOTEBOOK did not open over %s" % n)
+        r.expect(b[0] == "Resume", "%s runs on under the open NOTEBOOK (its button says %r)" % (n, b[0]))
+        r.page.keyboard.press("Escape"); r.page.wait_for_timeout(1500)
+        r.js("() => { var b = document.querySelector('#dss-rules-overlay .dss-rules-play'); if (b) b.click(); }"); r.page.wait_for_timeout(1500)
+        c = r.js(ST, bid)
+        r.expect(c == ["Pause", False], "%s does not start again from its own Resume after the NOTEBOOK is shut (%r)" % (n, c))
+    r.info = "%r" % out
+
+
+
+@check("hunt-eat-line-returns", "2026-12-08 overnight hunt: as in the doorway, a press on the food let go too soon took \"Hold to eat\" away for good; the line now comes back, and a full hold still finishes")
+def hunt_eat_line_returns(r):
+    if SWAPS: scratch_passage(r, "T-nothing", "")
+    hub_ready(r)
+    r.js("() => window.showEatPopup('chips')")
+    r.wait_for("() => { var o = document.getElementById('eat-overlay'); return !!o && o.innerText.indexOf('Hold to eat') >= 0 && !!o.querySelector('canvas'); }", 15000, "the eating popup with its line")
+    r.page.wait_for_timeout(1200)
+    ST = "() => { var o = document.getElementById('eat-overlay'); return o ? o.innerText : null; }"
+    box = r.js("() => { var q = document.querySelector('#eat-overlay canvas').getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }")
+    r.page.mouse.move(box[0], box[1]); r.page.mouse.down(); r.page.wait_for_timeout(120)
+    r.expect("Hold to eat" not in (r.js(ST) or ""), "the line stays up while the press is held, so the check proves nothing")
+    r.page.mouse.up(); r.page.wait_for_timeout(1500)
+    r.expect("Hold to eat" in (r.js(ST) or ""), "after a press let go too soon the food has no line telling you to hold (%r)" % r.js(ST))
+    r.page.mouse.down(); r.page.wait_for_timeout(9000); r.page.mouse.up()
+    r.wait_for("() => !document.getElementById('eat-overlay')", 20000, "a full hold to finish and close the eating popup")
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv))

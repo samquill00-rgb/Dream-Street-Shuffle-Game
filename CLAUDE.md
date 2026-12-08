@@ -28,7 +28,7 @@ grep -o '<tw-passagedata[^>]*name="Dean Street"[^>]*' "Dream Street Shuffle.html
 3. He gives the line + new version, or says "next".
 4. Edit with `Edit` tool — never alter his creative text.
 5. After a loop of edits: `python3 sync_html.py` from the workspace folder (uses the bash tool).
-6. Run the regression player: `~/.dss-regress/venv/bin/python tools_regress.py` (headless and muted; about three hours for everything since 2026-12-07, 350 checks, so run it with `python -u` in the background and with no other headless job beside it; a name filters, e.g. `french` or `room-ti`). Never call a fix done while a check fails, and report what it does NOT cover.
+6. Run the regression player: `~/.dss-regress/venv/bin/python tools_regress.py` (headless and muted; about three hours for everything since 2026-12-07, 369 checks, so run it with `python -u` in the background and with no other headless job beside it; a name filters, e.g. `french` or `room-ti`). Never call a fix done while a check fails, and report what it does NOT cover.
 7. Commit the finished work to `main` with a plain message (since 2026-11-11, Sam: "Yes you commit"). **Never push**: Dr Quill pushes himself (an earlier push from here broke things).
 
 ## Regression player (since 2026-11-07)

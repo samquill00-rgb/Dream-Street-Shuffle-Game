@@ -157,6 +157,11 @@ class Run:
     def room_ready(self, room, photos=True):
         self.wait_for("() => !!(window.__dssRooms && window.__dssRooms['%s'])" % room, 15000, "the %s room" % room)
         # the room's opening words: press its onward button if it is up
+        # 2026-12-09: on a quick load the room was ready before its opening card was up, so the card was never pressed and the next click landed on it (french-novelist-seated failed about one run in three); give the card a moment to come
+        try:
+            self.page.wait_for_selector(".dss-room-veil", state="attached", timeout=1500)
+            self.page.wait_for_function("() => { var v = [].filter.call(document.querySelectorAll('.dss-room-veil'), function (e) { return !e.closest('.dss-ghost') && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.05; }); if (!v.length) return true; return [].some.call(document.querySelectorAll('.dss-room-dismiss'), function (b) { return b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden'; }); }", timeout=20000)
+        except Exception: pass
         for _ in range(3):
             btn = self.page.locator(".dss-room-dismiss:visible")
             if btn.count():
@@ -8009,6 +8014,16 @@ def n1208_barber_door_opens(r):
     r.expect(snd == ["doorCreak", "doorShopBell"], "the barber's door does not creak open and then ring (%r)" % snd)
     r.expect(mid is not None and mid > 1.03, "the picture does not push in through the barber's doorway (%r)" % mid)
     r.expect(r.js("() => { var l = [].filter.call(document.querySelectorAll('tw-link'), function (x) { return x.textContent.trim() === 'A haircut'; })[0]; return !!l && getComputedStyle(l).visibility === 'visible' && l.getClientRects().length > 0 && !document.querySelector('canvas[data-push-in]').getClientRects().length; }"), "the barber's choices did not show, or the scene is still up, after the door")
+
+
+@check("doorway-card-every-time", "2026-12-09 (found chasing hunt-doorway-line-returns, which failed one run in three): the Dean Street doorway hops on to the street page, and when that page drew slowly the hold-to-piss card was dropped as if the player had walked away, with the stats paid and nothing shown (four times in eight); six walks in, the card opens every time")
+def doorway_card_every_time(r):
+    got = []
+    for i in range(6):
+        n25_walk(r, "T-dwe%d" % i, T25, "A Doorway on Dean Street", wait=9000)
+        got.append(bool(r.js("() => { var o = document.getElementById('spew-popup-overlay'); return !!o && o.innerText.indexOf('Hold to piss') >= 0; }")))
+    r.info = "card up on each of six walks in: %s" % got
+    r.expect(all(got), "the doorway's card did not open on every walk in (%s)" % got)
 
 
 @check("fit-short-laptop-pages", "2026-12-09 (Sam: \"Do your picks on the novelist page and the pub pages\"): the novelist page ran 94 px past 1280x800 and 164 past 1536x730 with Back to the bar below the fold, and Shana's verdict, the critic's judgement and the Ham calling you back scrolled at 1536x730; each now fits both windows with its way on in view, and the pillars scene is still drawn")

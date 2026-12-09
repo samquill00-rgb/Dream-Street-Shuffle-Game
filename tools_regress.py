@@ -7967,6 +7967,27 @@ def hunt_doorway_line_returns(r):
 
 
 
+@check("fit-short-laptop-pages", "2026-12-09 (Sam: \"Do your picks on the novelist page and the pub pages\"): the novelist page ran 94 px past 1280x800 and 164 past 1536x730 with Back to the bar below the fold, and Shana's verdict, the critic's judgement and the Ham calling you back scrolled at 1536x730; each now fits both windows with its way on in view, and the pillars scene is still drawn")
+def fit_short_laptop_pages(r):
+    if SWAPS: scratch_passage(r, "T-nothing", "")
+    JS = "() => { var ls = [].filter.call(document.querySelectorAll('tw-link'), function (a) { return a.offsetParent && a.textContent.trim() !== 'NOTEBOOK'; }).map(function (a) { return Math.round(a.getBoundingClientRect().bottom); }); var ps = document.querySelector('.pillars-scene'); return [document.documentElement.scrollHeight - innerHeight, ls.length ? Math.max.apply(null, ls) : -1, ps ? Math.round(ps.getBoundingClientRect().height) : -1, innerHeight]; }"
+    try:
+        for w, h in ((1280, 800), (1536, 730)):
+            r.page.set_viewport_size({"width": w, "height": h})
+            for n, pillars in (("The novelist", False), ("Shana's Verdict", False), ("The critic's judgement", True), ("The Ham calls you back", True)):
+                r.go(n, wait=9000, extra="&dev=0"); r.clear_lore(); r.clear_slips()
+                for i in range(6):
+                    r.js("() => { var b = document.querySelector('#dss-lore-overlay .dss-lore-on, #dss-lore-overlay .dss-lore-x'); if (b) b.click(); }"); r.page.wait_for_timeout(1200)
+                r.page.wait_for_timeout(6000)
+                a = r.js(JS)
+                r.expect(a[1] > 0, "%s at %dx%d shows no way on, so the check proves nothing" % (n, w, h))
+                r.expect(a[0] <= 0, "%s runs %d px past the window at %dx%d" % (n, a[0], w, h))
+                r.expect(a[1] <= a[3], "%s at %dx%d has its way on below the fold (%d of %d)" % (n, w, h, a[1], a[3]))
+                if pillars: r.expect(a[2] >= 40, "%s at %dx%d has lost its pillars scene (%d px tall)" % (n, w, h, a[2]))
+    finally:
+        r.page.set_viewport_size({"width": 1440, "height": 900})
+
+
 @check("hunt-notebook-pauses-games", "2026-12-08 overnight hunt: the Reclamation, the Pyramid Run and the Climb ran on under an open NOTEBOOK; opening it now pauses the running game, and the game's own Resume starts it again")
 def hunt_notebook_pauses_games(r):
     if SWAPS: scratch_passage(r, "T-nothing", "")

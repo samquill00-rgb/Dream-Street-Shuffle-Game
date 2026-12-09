@@ -7967,6 +7967,50 @@ def hunt_doorway_line_returns(r):
 
 
 
+@check("n1208-gather-slip-leaves", N1208 % (5, "Once yuo have collected the flower the slip preompt should no longer appear (then: 'a slip saying that there is a flower to take, i think')", "the Gather flowers slip standing in a room goes once that room's flower is taken"))
+def n1208_gather_slip_leaves(r):
+    if SWAPS: scratch_passage(r, "T-nothing", "")
+    r.go("Entering The Pillars of Hercules", wait=10000)
+    r.room_ready("pi"); r.clear_slips(); r.clear_lore()
+    GATHER = "() => [].some.call(document.querySelectorAll('#dss-hint-stack .dss-hint-slip:not(.out)'), function (c) { return c.textContent.indexOf('Gather flowers') >= 0 && c.getClientRects().length; })"
+    names = r.js("() => window.__dssRooms['pi'].names()")
+    found = None
+    for n in names:
+        if not r.js("([n]) => !!window.__dssRooms['pi'].point(n)", [n]): continue
+        r.click_object("pi", n)
+        if r.js("() => [].some.call(document.querySelectorAll('.dss-room-card .fi-action'), function (b) { return /Always take a flower/.test(b.textContent) && b.getClientRects().length; })"):
+            found = n; break
+        r.back_click("pi"); r.page.wait_for_timeout(1500); r.clear_slips()
+    r.expect(found, "no object in the Pillars offers Always take a flower (looked at %s)" % names)
+    r.back_click("pi"); r.page.wait_for_timeout(2500)   # back in the room, where the room's own watch sees the flower there and a slip can land
+    r.js("() => { window.__dssTypingGen = -1; window.dssInlineHint('Gather flowers. There are five to find.'); }")
+    r.wait_for(GATHER, 20000, "the Gather flowers slip standing before the flower is taken")
+    r.click_object("pi", found)
+    r.expect(r.js(GATHER), "the slip went as the close-up opened, so the check proves nothing")
+    r.page.locator(".dss-room-card .fi-action", has_text="Always take a flower").first.click()
+    r.wait_for("() => !!document.getElementById('dss-lily-overlay')", 4000, "the A FLOWER popup")
+    r.page.wait_for_timeout(1800)
+    r.page.locator(".dss-lily-close").click()
+    r.page.wait_for_timeout(5000)
+    r.expect(not r.js(GATHER), "the Gather flowers slip still stands after the room's flower is taken")
+
+
+@check("n1208-barber-door-opens", N1208 % (16, "Let's have something after the barbershop is sleected stt least a sound effect (then: 'clicking to door once yuo see the 3d approach')", "pressing TO THE BARBER'S opens the door: the creak, then the bell, and the picture pushes in through the doorway before the page"))
+def n1208_barber_door_opens(r):
+    if SWAPS: scratch_passage(r, "T-nothing", "")
+    r.go("The Barbershop", wait=6000, extra="&dev=0")
+    r.js("() => { window.__snd = []; var A = window.dssAudio; ['doorCreak', 'doorShopBell'].forEach(function (n) { var f = A[n]; A[n] = function () { window.__snd.push(n); return f.apply(this, arguments); }; }); }")
+    r.page.get_by_text("TO THE BARBER’S").click()
+    r.page.wait_for_timeout(500)
+    mid = r.js("() => { var c = document.querySelector('canvas[data-push-in]'); if (!c) return null; var m = new DOMMatrix(getComputedStyle(c).transform); return m.a; }")
+    r.page.wait_for_timeout(1800)
+    snd = r.js("() => window.__snd")
+    r.info = "sounds %s, picture at %s of its size half a second in" % (snd, mid)
+    r.expect(snd == ["doorCreak", "doorShopBell"], "the barber's door does not creak open and then ring (%r)" % snd)
+    r.expect(mid is not None and mid > 1.03, "the picture does not push in through the barber's doorway (%r)" % mid)
+    r.expect(r.js("() => { var l = [].filter.call(document.querySelectorAll('tw-link'), function (x) { return x.textContent.trim() === 'A haircut'; })[0]; return !!l && getComputedStyle(l).visibility === 'visible' && l.getClientRects().length > 0 && !document.querySelector('canvas[data-push-in]').getClientRects().length; }"), "the barber's choices did not show, or the scene is still up, after the door")
+
+
 @check("fit-short-laptop-pages", "2026-12-09 (Sam: \"Do your picks on the novelist page and the pub pages\"): the novelist page ran 94 px past 1280x800 and 164 past 1536x730 with Back to the bar below the fold, and Shana's verdict, the critic's judgement and the Ham calling you back scrolled at 1536x730; each now fits both windows with its way on in view, and the pillars scene is still drawn")
 def fit_short_laptop_pages(r):
     if SWAPS: scratch_passage(r, "T-nothing", "")

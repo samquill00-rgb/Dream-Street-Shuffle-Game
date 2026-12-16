@@ -26396,12 +26396,23 @@ window.dssStatueDroppings = function(king) {
   var pos=[],uv=[],indices=[],surfaceHits=[],cols=32,rows=52,ray=new THREE.Raycaster(),dir=new THREE.Vector3(0,0,-1),inv=new THREE.Matrix4();
   king.updateWorldMatrix(true,true);inv.copy(king.matrixWorld).invert();dir.transformDirection(king.matrixWorld);
   var stone=king.children.filter(function(o){return o.isMesh;});
+  /* 2026-12-16 (Sam, playtest note 21 at Alley: Soho Square, "It;s just all a mess", then "All four"): the Square took about nine seconds to come up, and 7.6 of them went here, firing 1,749 rays at all 122,000 triangles of the king to find the surface under the droppings. The rays all run straight down the same small patch of his head and shoulders, so only the triangles that overlap that patch are kept, sorted by the column of rays they could cross. The same triangles are hit at the same points; the stain is laid exactly where it was. */
+  var nearCols=[],nearMade=[];for(var nc=0;nc<=cols;nc++)nearCols.push([]);
+  stone.forEach(function(o){try{var g=o.geometry,pa=g&&g.attributes&&g.attributes.position;if(!pa||o.isInstancedMesh||o.isSkinnedMesh||Array.isArray(o.material)||(g.morphAttributes&&g.morphAttributes.position))throw 0;
+    var ix=g.index,m=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld),a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),outs=[],dr=g.drawRange||{start:0,count:Infinity},t0=Math.max(0,dr.start),t1=Math.min(ix?ix.count:pa.count,dr.start+dr.count);for(var oc=0;oc<=cols;oc++)outs.push([]);
+    for(var t=t0;t+2<t1;t+=3){var i0=ix?ix.getX(t):t,i1=ix?ix.getX(t+1):t+1,i2=ix?ix.getX(t+2):t+2;a.fromBufferAttribute(pa,i0).applyMatrix4(m);b.fromBufferAttribute(pa,i1).applyMatrix4(m);c.fromBufferAttribute(pa,i2).applyMatrix4(m);
+      var x0=Math.min(a.x,b.x,c.x)-.002,x1=Math.max(a.x,b.x,c.x)+.002;if(x1<-.105||x0>.105||Math.max(a.y,b.y,c.y)<3.675||Math.min(a.y,b.y,c.y)>4.035)continue;
+      var c0=Math.max(0,Math.floor((x0/.21+.5)*cols)),c1=Math.min(cols,Math.ceil((x1/.21+.5)*cols)); /* every column of rays this triangle could cross, with a margin */
+      for(var cc=c0;cc<=c1;cc++)outs[cc].push(pa.getX(i0),pa.getY(i0),pa.getZ(i0),pa.getX(i1),pa.getY(i1),pa.getZ(i1),pa.getX(i2),pa.getY(i2),pa.getZ(i2));}
+    outs.forEach(function(out,cc){if(!out.length)return;var ng=new THREE.BufferGeometry();ng.setAttribute('position',new THREE.Float32BufferAttribute(out,3));var nm=new THREE.Mesh(ng,o.material);nm.matrixAutoUpdate=false;nm.matrixWorld.copy(o.matrixWorld);nearCols[cc].push(nm);nearMade.push(nm);});
+    }catch(eN){nearCols.forEach(function(l){l.push(o);});}});
   for(var row=0;row<=rows;row++)for(var col=0;col<=cols;col++){
     var u=col/cols,v=row/rows,x=(u-.5)*.21,y=4.025-v*.34;
-    var origin=new THREE.Vector3(x,y,1).applyMatrix4(king.matrixWorld);ray.set(origin,dir);var hits=ray.intersectObjects(stone,false),z=.105;
+    var origin=new THREE.Vector3(x,y,1).applyMatrix4(king.matrixWorld);ray.set(origin,dir);var hits=ray.intersectObjects(nearCols[col],false),z=.105;
     if(hits.length)z=hits[0].point.clone().applyMatrix4(inv).z+.002;
     surfaceHits.push(hits.length>0);pos.push(x,y,z);uv.push(u,1-v);if(row<rows&&col<cols){var i=row*(cols+1)+col;indices.push(i,i+cols+1,i+1,i+1,i+cols+1,i+cols+2);}
   }
+  nearMade.forEach(function(nm){try{nm.geometry.dispose();}catch(eD){}});
   var geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();
   var stain=new THREE.Mesh(geo,material);stain.userData.sqDynamic=true;stain.renderOrder=3;layer.add(stain);
   var drop=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),new THREE.MeshStandardMaterial({color:0xf6f3dc,roughness:.55,emissive:0x15140e}));drop.scale.set(.009,.022,.009);drop.userData.sqDynamic=true;drop.visible=false;king.add(drop);
@@ -91590,14 +91601,15 @@ Massive earthworms are breaking through the walls!
 <button type="button" class="worm-start">Pick up a spade</button>
 <div class="worm-status" role="status" aria-live="polite"></div>
 <div class="worm-tally"></div>
-<div class="worm-back">[[Back to the Square|Alley: Soho Square]]</div><!-- 2026-11-13 (Sam, note 13: "You have to scroll down here to see 'back to the square', make it appear just under 'glory' so all is on one page"): inside the game's box, under the result -->
 <div class="worm-payment">
 <span data-outcome="win">(link: "worm-win")[(unless: $wormPlayed is true)[(set: $wormPlayed to true)(set: $confidence to ($statGain: $confidence, 8))(display: "Bars Now")<div class="inventory-note">MORALE +8</div>]]</span>
 <span data-outcome="excellent">(link: "worm-excellent")[(unless: $wormPlayed is true)[(set: $wormPlayed to true)(set: $confidence to ($statGain: $confidence, 8))(display: "Bars Now")<div class="inventory-note">MORALE +12</div>]]</span>
 <span class="worm-again" hidden>[[Again|Soho Square: the gardener’s hut]]</span><span data-outcome="loss">(link: "worm-loss")[(unless: $wormPlayed is true)[(set: $wormPlayed to true)]]</span>
 </div>
+<div class="worm-back">[[Back to the street|Dean Street]]</div><!-- 2026-11-13 (Sam, note 13: "You have to scroll down here to see 'back to the square', make it appear just under 'glory' so all is on one page"): inside the game's box, under the result --><!-- 2026-12-16 (Sam, playtest note 21 at Alley: Soho Square: "It;s just all a mess, things happen in the wrong order or repeat etc", then "All four"): three of the four are here. The card that opens over this page said the title, the rules and Pick up a spade a second time over the same words on the page, so the page's own copies stand down while the card is up (the style below). The reward now comes before the way out (this line stood above it). And the way out goes to the street, outside the gate: it went back to the Square, which loaded all over again with nothing left in it to do; the link takes the words of the Square's own way out. -->
 </div>
 <style>
+body:has(#dss-rules-overlay) #dss-worm-game > h2,body:has(#dss-rules-overlay) #dss-worm-game .worm-instructions,body:has(#dss-rules-overlay) #dss-worm-game .worm-start{visibility:hidden}
 #dss-worm-game .worm-back{margin:6px 0 0;font-size:17px}#dss-worm-game .worm-back > br{display:none}
 #dss-worm-game{max-width:640px;margin:24px auto;text-align:center;color:#d6cfb3;font-family:Georgia,serif}
 #dss-worm-game > br,#dss-worm-game .worm-wall > br,#dss-worm-game .worm-meters > br{display:none}

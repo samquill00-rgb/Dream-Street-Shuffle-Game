@@ -3525,8 +3525,8 @@ def _(r):
     r.go("Soho Square: the gardener’s hut", wait=6000)
     r.clear_lore(); r.clear_slips()
     b = r.js("() => { var l = [].filter.call(document.querySelectorAll('.worm-back tw-link'), function (x) { return !x.closest('.dss-ghost'); })[0]; if (!l) return null; var b = l.getBoundingClientRect(); return { bottom: b.bottom, inGame: !!l.closest('#dss-worm-game'), scroll: document.scrollingElement.scrollHeight - innerHeight }; }")
-    r.expect(b and b["inGame"], "Back to the Square is not under the worm's last line (%r)" % b)
-    r.expect(b["bottom"] <= 900, "Back to the Square is below the fold (%r)" % b)
+    r.expect(b and b["inGame"], "the worm page's way out is not inside the game's box (%r)" % b)
+    r.expect(b["bottom"] <= 900, "the worm page's way out is below the fold (%r)" % b)
 
 
 @check("lk-office-turntable-lore", "2026-11-13 notes 17, 18, 20 (Sam): the turntable's long note is two LORE notes that open by themselves on the look; the opening box ends Back to the office")
@@ -4751,7 +4751,7 @@ def worms_short_phallic_dong(r):
     r.go("Soho Square: the gardener’s hut", wait=7000); r.clear_lore(); r.clear_slips()
     r.js("""() => { window.__osc = []; var BAC = window.BaseAudioContext || window.AudioContext, co = BAC.prototype.createOscillator;
       BAC.prototype.createOscillator = function () { var o = co.apply(this, arguments), sv = o.frequency.setValueAtTime.bind(o.frequency); o.frequency.setValueAtTime = function (v, t) { window.__osc.push(Math.round(v)); return sv(v, t); }; return o; }; }""")
-    card = r.js("() => document.querySelector('.worm-instructions').innerText")
+    card = r.js("() => document.querySelector('.worm-instructions').textContent")   # 2026-12-16: the page's copy stands down while the rules card is up over it (note 21), so its words are read, not its rendering
     r.js("() => { [].forEach.call(document.querySelectorAll('button'), function (e) { if (/Pick up a spade/i.test(e.textContent) && e.offsetParent) e.click(); }); }")
     r.page.wait_for_timeout(800)
     r.js("() => { var w = document.querySelector('.worm-start'); if (w && w.offsetParent) w.click(); }")
@@ -8024,6 +8024,39 @@ def doorway_card_every_time(r):
         got.append(bool(r.js("() => { var o = document.getElementById('spew-popup-overlay'); return !!o && o.innerText.indexOf('Hold to piss') >= 0; }")))
     r.info = "card up on each of six walks in: %s" % got
     r.expect(all(got), "the doorway's card did not open on every walk in (%s)" % got)
+
+
+@check("n1208-square-walk", N1208 % (21, "The pacing is wrong there (then: 'It;s just all a mess, things happen in the wrong order or repeat etc', and 'All four')", "the Square comes up in under five seconds (it took nine, placing the statue's droppings) with the droppings still on the king; the hut's card no longer repeats the page under it; the reward stands above the way out; the way out goes to the street"))
+def n1208_square_walk(r):
+    n25_walk(r, "T-sqw", T25, "Alley: Soho Square", wait=0)
+    t0 = time.time()
+    r.wait_for("() => !!document.querySelector('#sq-wrap canvas')", 30000, "the 3D square")
+    took = time.time() - t0
+    r.page.wait_for_timeout(2500)
+    st = r.js("() => { var R = (window._dssThreeRegistry || {})['sq-wrap'], L = R && R.scene.getObjectByName('charles-cumulative-droppings'); if (!L || !L.children[0]) return null; var p = L.children[0].geometry.attributes.position.array, on = 0; for (var i = 2; i < p.length; i += 3) if (Math.abs(p[i] - 0.105) > 1e-6) on++; return [p.length / 3, on]; }")
+    r.expect(took < 5.0, "the Square took %.1f s to come up" % took)
+    r.expect(st and st[0] == 1749 and st[1] > 600, "the droppings no longer lie on the king's surface (%r points, on the stone)" % (st,))
+    r.clear_slips(); r.clear_lore()
+    r.page.locator("button", has_text="INTO THE GARDENER’S HUT").first.click()
+    r.wait_for("() => !!document.getElementById('dss-rules-overlay')", 15000, "the hut's rules card")
+    r.page.wait_for_timeout(800)
+    VIS = "() => ['#dss-worm-game > h2', '#dss-worm-game .worm-instructions', '#dss-worm-game .worm-start'].map(function (q) { var e = document.querySelector(q); return !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden'; })"
+    under = r.js(VIS)
+    r.expect(under == [False, False, False], "under the hut's card the page still shows its own title, rules or Pick up a spade (%r)" % under)
+    r.page.locator("#dss-rules-overlay button").first.click(); r.page.wait_for_timeout(1500)
+    after = r.js(VIS)
+    r.expect(after[0] and after[1], "the game's title and rules did not come back once the card was gone (%r)" % after)
+    for _ in range(46):
+        r.js("() => { [].forEach.call(document.querySelectorAll('.worm-hole'), function (h) { if (!/empty/.test(h.getAttribute('aria-label') || '')) h.click(); }); }"); r.page.wait_for_timeout(500)
+    r.wait_for("() => [].some.call(document.querySelectorAll('#dss-worm-game .inventory-note'), function (e) { return /MORALE/.test(e.textContent) && e.getClientRects().length; })", 15000, "the worm game's reward")
+    r.page.wait_for_timeout(1200)
+    o = r.js("() => { var n = [].filter.call(document.querySelectorAll('#dss-worm-game .inventory-note'), function (e) { return e.getClientRects().length; })[0], l = [].filter.call(document.querySelectorAll('#dss-worm-game .worm-back tw-link'), function (e) { return e.getClientRects().length; })[0]; return l ? [Math.round(n.getBoundingClientRect().top), Math.round(l.getBoundingClientRect().top), l.textContent.trim(), Math.round(l.getBoundingClientRect().bottom), document.scrollingElement.scrollHeight - innerHeight] : null; }")
+    r.info = "the Square in %.1f s; reward at %s, way out at %s (%r)" % (took, o and o[0], o and o[1], o and o[2])
+    r.expect(o and o[0] < o[1], "the worm game's way out still stands above its reward (%r)" % (o,))
+    r.expect(o and o[3] <= 900 and o[4] <= 0, "the worm page's way out is below the fold or the page scrolls (%r)" % (o,))
+    r.page.locator("#dss-worm-game .worm-back tw-link").first.click(); r.page.wait_for_timeout(5000)
+    end = r.js("() => [(document.querySelector('tw-story').getAttribute('tags') || ''), !!document.getElementById('sq-wrap')]")
+    r.expect("hub" in end[0].split() and not end[1], "the worm game's way out does not go to the street (%r)" % end)
 
 
 @check("fit-short-laptop-pages", "2026-12-09 (Sam: \"Do your picks on the novelist page and the pub pages\"): the novelist page ran 94 px past 1280x800 and 164 past 1536x730 with Back to the bar below the fold, and Shana's verdict, the critic's judgement and the Ham calling you back scrolled at 1536x730; each now fits both windows with its way on in view, and the pillars scene is still drawn")
